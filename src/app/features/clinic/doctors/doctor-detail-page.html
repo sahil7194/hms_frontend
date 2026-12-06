@@ -1,0 +1,209 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/doctors" class="font-medium text-primary hover:text-primary-hover">Doctors</a>
+    <span aria-hidden="true"> / </span>
+    <span class="font-medium text-ink" aria-current="page">{{ doctor()?.name ?? (loading() ? 'Loading…' : 'Doctor') }}</span>
+  </nav>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <a routerLink="/doctors" class="font-semibold underline">Back to doctors</a>
+    </div>
+  }
+
+  @if (doctor(); as d) {
+    <!-- Header -->
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="inline-flex size-[52px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-lg font-bold text-primary-ink">{{ initials(d.name) }}</span>
+      <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-0.5">
+        <h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-[-0.01em]">
+          {{ d.name }} <app-status-badge [status]="d.is_active ? 'active' : 'inactive'" />
+        </h1>
+        <span class="text-sm text-muted">
+          {{ d.specialization }} · {{ d.qualification }} · {{ d.registration_number }} · {{ inr(d.consultation_fee) }} / follow-up {{ inr(d.follow_up_fee) }} within {{ d.follow_up_days }} days
+        </span>
+      </div>
+      <ng-container *appCan="'doctor.update'">
+        <button type="button" class="btn-outline h-10" (click)="formOpen.set(true)">Edit profile</button>
+        <button type="button" class="h-10" [class]="d.is_active ? 'btn-danger' : 'btn-primary'" [disabled]="statusBusy()" (click)="toggleActive()">
+          {{ d.is_active ? 'Deactivate' : 'Activate' }}
+        </button>
+      </ng-container>
+    </div>
+
+    <div class="flex flex-wrap items-start gap-5">
+      <!-- Weekly schedule -->
+      <section class="card min-w-0 flex-[999_1_560px]" aria-labelledby="week-title">
+        <div class="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
+          <div class="flex flex-1 flex-col gap-0.5">
+            <h2 id="week-title" class="text-base font-semibold">Weekly schedule</h2>
+            <span class="text-[13px] text-muted">{{ weeklyHours() }} h a week · empty slot length = clinic default{{ defaultSlot() ? ' (' + defaultSlot() + ' min)' : '' }}</span>
+          </div>
+          @if (canSchedule()) {
+            @if (weekDirty()) {
+              <button type="button" class="btn-ghost h-9" (click)="resetWeek()" [disabled]="savingWeek()">Discard</button>
+            }
+            <button type="button" class="btn-primary h-9" (click)="saveWeek()" [disabled]="savingWeek() || !weekDirty() || hasIssues()">
+              {{ savingWeek() ? 'Saving…' : 'Save week' }}
+            </button>
+          } @else {
+            <span class="inline-flex items-center gap-1.5 text-[13px] text-muted"><app-icon name="lock" [size]="14" />Read-only</span>
+          }
+        </div>
+
+        @for (day of days; track $index; let dow = $index) {
+          <div class="flex flex-col gap-2.5 border-t border-slate-100 px-5 py-3 first-of-type:border-t-0 sm:flex-row sm:items-start">
+            <span class="w-24 shrink-0 pt-2 text-sm font-semibold" [class]="sessions(dow).length ? 'text-ink' : 'text-muted'">{{ day }}</span>
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+              @for (g of sessions(dow); track g; let i = $index) {
+                <div [formGroup]="g" class="flex flex-wrap items-center gap-2 rounded-md border px-2.5 py-2 text-[13px]"
+                  [class]="issues()[dow]?.bad?.has(i) ? 'border-danger bg-red-50' : 'border-border bg-bg'"
+                  [class.opacity-60]="!g.controls.is_active.value">
+                  <label class="sr-only" [for]="'st-' + dow + '-' + i">{{ day }} session {{ i + 1 }} start</label>
+                  <input [id]="'st-' + dow + '-' + i" type="time" step="300" formControlName="start_time" class="input h-8 w-[104px] px-2 tabular-nums" />
+                  <span class="text-muted" aria-hidden="true">–</span>
+                  <label class="sr-only" [for]="'en-' + dow + '-' + i">{{ day }} session {{ i + 1 }} end</label>
+                  <input [id]="'en-' + dow + '-' + i" type="time" step="300" formControlName="end_time" class="input h-8 w-[104px] px-2 tabular-nums" />
+                  <select formControlName="slot_minutes" class="input h-8 w-auto px-2" [attr.aria-label]="day + ' session ' + (i + 1) + ' slot length'">
+                    <option [ngValue]="null">{{ slotLabel(null) }}</option>
+                    @for (m of slotChoices; track m) { <option [ngValue]="m">{{ m }} min</option> }
+                  </select>
+                  <input type="number" min="1" step="1" inputmode="numeric" formControlName="max_patients" placeholder="No cap"
+                    class="input h-8 w-[92px] px-2 tabular-nums" [attr.aria-label]="day + ' session ' + (i + 1) + ' max patients'" />
+                  <label class="inline-flex items-center gap-1.5 text-muted">
+                    <input type="checkbox" formControlName="is_active" class="size-4 accent-primary" />Active
+                  </label>
+                  @if (canSchedule()) {
+                    <button type="button" class="btn-ghost ml-auto size-7 p-0" [attr.aria-label]="'Remove ' + day + ' session ' + (i + 1)" (click)="removeSession(dow, i)">
+                      <app-icon name="x" [size]="14" />
+                    </button>
+                  }
+                </div>
+              } @empty {
+                @if (!canSchedule()) { <span class="pt-2 text-[13px] text-muted">Not working</span> }
+              }
+              @if (canSchedule()) {
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="h-8 rounded-md border border-dashed border-slate-300 bg-surface px-2.5 text-[13px] font-semibold text-primary hover:border-primary"
+                    (click)="addSession(dow)">+ Session</button>
+                  @if (sessions(dow).length && dow >= 1) {
+                    <button type="button" class="btn-ghost h-8 px-2.5 text-[13px]" (click)="copyToWeekdays(dow)">Copy to Mon–Sat</button>
+                  }
+                </div>
+              }
+              @if (issues()[dow]; as issue) {
+                @for (m of issue.messages; track m) { <p class="text-xs text-danger" role="alert">{{ m }}</p> }
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <aside class="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
+        <!-- Profile -->
+        <section class="card flex flex-col gap-3 p-5" aria-labelledby="profile-title">
+          <h2 id="profile-title" class="text-base font-semibold">Profile</h2>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
+            <dt class="text-muted">Phone</dt><dd class="tabular-nums">{{ prettyPhone(d.phone_number) }}</dd>
+            <dt class="text-muted">Email</dt><dd class="truncate">{{ d.email ?? '—' }}</dd>
+            <dt class="text-muted">Reg. no.</dt><dd>{{ d.registration_number }}</dd>
+            <dt class="text-muted">Fees</dt><dd class="tabular-nums">{{ inr(d.consultation_fee) }} · follow-up {{ inr(d.follow_up_fee) }}</dd>
+            <dt class="text-muted">Follow-up</dt><dd>within {{ d.follow_up_days }} days</dd>
+            <dt class="text-muted">Login</dt><dd class="truncate">{{ d.user ? d.user.name + ' · ' + d.user.email : 'Not linked' }}</dd>
+          </dl>
+        </section>
+
+        <!-- Add / edit leave -->
+        @if (canLeave()) {
+          <section class="card flex flex-col gap-3 p-5" aria-labelledby="leave-title">
+            <h2 id="leave-title" class="text-base font-semibold">{{ editingLeave() ? 'Edit leave' : 'Add leave' }}</h2>
+            <form [formGroup]="leaveForm" (ngSubmit)="saveLeave()" novalidate class="flex flex-col gap-3">
+              <div>
+                <label class="label" for="lv-date">Date</label>
+                <input id="lv-date" type="date" class="input h-10" formControlName="date" [min]="todayInput" />
+                <app-field-error [control]="leaveForm.controls.date" [server]="leaveErrors()['leave_date']" requiredText="Pick a date." />
+              </div>
+              <div role="radiogroup" aria-label="Leave length" class="flex gap-1 rounded-[10px] bg-[#EEF0F3] p-1">
+                <button type="button" role="radio" [attr.aria-checked]="fullDay()" (click)="setFullDay(true)" class="h-8 flex-1 rounded-[7px] text-[13px]"
+                  [class]="fullDay() ? 'bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'font-medium text-slate-600'">Full day</button>
+                <button type="button" role="radio" [attr.aria-checked]="!fullDay()" (click)="setFullDay(false)" class="h-8 flex-1 rounded-[7px] text-[13px]"
+                  [class]="!fullDay() ? 'bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'font-medium text-slate-600'">Part of day</button>
+              </div>
+              @if (!fullDay()) {
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="label" for="lv-start">From</label>
+                    <input id="lv-start" type="time" class="input h-10" formControlName="start_time" />
+                    <app-field-error [server]="leaveErrors()['start_time']" />
+                  </div>
+                  <div>
+                    <label class="label" for="lv-end">To</label>
+                    <input id="lv-end" type="time" class="input h-10" formControlName="end_time" />
+                    <app-field-error [server]="leaveErrors()['end_time']" />
+                  </div>
+                </div>
+              }
+              <div>
+                <label class="label" for="lv-reason">Reason <span class="font-normal text-muted">(optional)</span></label>
+                <input id="lv-reason" class="input h-10" formControlName="reason" placeholder="Conference" maxlength="200" />
+                <app-field-error [control]="leaveForm.controls.reason" [server]="leaveErrors()['reason']" />
+              </div>
+              @if (affectedNotice(); as n) {
+                <div role="status" class="rounded-md border border-[#FEDF89] bg-[#FFFAEB] px-3 py-2.5 text-[13px] text-[#93370D]">
+                  {{ n.count }} booked appointment{{ n.count === 1 ? '' : 's' }} fall{{ n.count === 1 ? 's' : '' }} in this window. They are not cancelled automatically –
+                  <a routerLink="/appointments" [queryParams]="{ doctor_id: d.id, date: n.date }" class="font-semibold text-[#93370D] underline">review them</a>.
+                </div>
+              }
+              <div class="flex gap-2">
+                @if (editingLeave()) {
+                  <button type="button" class="btn-outline h-10 flex-1" (click)="cancelLeaveEdit()">Cancel</button>
+                }
+                <button type="submit" class="btn-primary h-10 flex-1" [disabled]="savingLeave()">
+                  {{ savingLeave() ? 'Saving…' : editingLeave() ? 'Save leave' : 'Add leave' }}
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+
+        <!-- Upcoming leaves -->
+        <section class="card flex flex-col gap-2.5 p-5" aria-labelledby="leaves-title">
+          <h2 id="leaves-title" class="text-base font-semibold">Upcoming leaves</h2>
+          @for (l of leaves(); track l.id) {
+            <div class="flex items-center gap-2.5 border-t border-slate-100 py-2.5 text-sm" [class.bg-primary-soft]="editingLeave()?.id === l.id">
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="font-semibold">{{ prettyDate(l.leave_date) }} · {{ leaveWindow(l) }}</span>
+                <span class="truncate text-xs text-muted">{{ l.reason ?? 'No reason' }} · added by {{ l.created_by.name }}</span>
+              </span>
+              @if (canLeave()) {
+                <button type="button" class="btn-outline h-[30px] px-2.5 text-xs" (click)="editLeave(l)">Edit</button>
+                <button type="button" class="btn-ghost size-[30px] p-0 text-danger hover:text-danger" [attr.aria-label]="'Delete leave on ' + l.leave_date" (click)="deleting.set(l)">
+                  <app-icon name="x" [size]="16" />
+                </button>
+              }
+            </div>
+          } @empty {
+            <p class="border-t border-slate-100 pt-3 text-[13px] text-muted">{{ leavesLoading() ? 'Loading…' : 'No upcoming leaves.' }}</p>
+          }
+        </section>
+      </aside>
+    </div>
+
+    <app-doctor-form [open]="formOpen()" [doctor]="d" (saved)="onSaved($event)" (closed)="formOpen.set(false)" />
+  } @else if (loading()) {
+    <div class="card px-6 py-16 text-center text-sm text-muted">Loading doctor…</div>
+  }
+</div>
+
+<app-modal [open]="!!deleting()" title="Delete leave?" (closed)="deleting.set(null)">
+  @if (deleting(); as l) {
+    <p class="text-sm">
+      Remove the leave on <strong>{{ prettyDate(l.leave_date) }}</strong> ({{ leaveWindow(l) }})? The doctor becomes bookable again for that time.
+    </p>
+  }
+  <ng-container footer>
+    <button type="button" class="btn-outline h-10" (click)="deleting.set(null)">Keep</button>
+    <button type="button" class="btn-danger h-10" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Deleting…' : 'Delete leave' }}</button>
+  </ng-container>
+</app-modal>

@@ -4,7 +4,10 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "start:stg": "ng serve --configuration staging",
+    "build": "ng build --configuration development",
+    "build:stg": "ng build --configuration staging",
+    "build:prod": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

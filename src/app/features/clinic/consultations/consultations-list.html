@@ -1,0 +1,128 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <app-page-header title="Consultations" subtitle="Medical records are never deleted – cancel instead.">
+    <button type="button" [class]="showFollowUps() ? 'btn-primary h-10' : 'btn-outline h-10'" [attr.aria-pressed]="showFollowUps()"
+      (click)="toggleFollowUps()">Follow-ups due</button>
+  </app-page-header>
+
+  <div class="flex flex-wrap items-start gap-5">
+    <section class="card min-w-0 flex-[999_1_560px]">
+      <div class="flex flex-wrap items-center gap-2.5 border-b border-border px-4 py-3.5">
+        <select aria-label="Doctor" class="input h-[38px] w-auto" (change)="set('doctorId', $any($event.target).value)">
+          <option value="" [selected]="doctorId() === null">All doctors</option>
+          @for (d of doctors(); track d.id) { <option [value]="d.id" [selected]="d.id === doctorId()">{{ d.name }}</option> }
+        </select>
+        <select aria-label="Status" class="input h-[38px] w-auto" [value]="status()" (change)="set('status', $any($event.target).value)">
+          @for (s of statuses; track s) { <option [value]="s">{{ s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All statuses' }}</option> }
+        </select>
+        <div role="tablist" aria-label="Date filter" class="flex gap-1 rounded-[10px] bg-[#EEF0F3] p-1">
+          @for (m of ['day', 'range']; track m) {
+            <button type="button" role="tab" [attr.aria-selected]="dateMode() === m" (click)="set('dateMode', m)"
+              class="h-[30px] rounded-[7px] px-3 text-[13px]"
+              [class]="dateMode() === m ? 'bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'font-medium text-slate-600'">
+              {{ m === 'day' ? 'Day' : 'From – to' }}
+            </button>
+          }
+        </div>
+        @if (dateMode() === 'day') {
+          <input type="date" aria-label="Date" class="input h-[38px] w-[150px]" [value]="dmyToInput(date())" (change)="setDate('date', $any($event.target).value)" />
+        } @else {
+          <input type="date" aria-label="From" class="input h-[38px] w-[150px]" [value]="dmyToInput(from())" (change)="setDate('from', $any($event.target).value)" />
+          <span class="text-muted">–</span>
+          <input type="date" aria-label="To" class="input h-[38px] w-[150px]" [value]="dmyToInput(to())" (change)="setDate('to', $any($event.target).value)" />
+        }
+        <label class="flex h-[38px] flex-[1_1_200px] items-center gap-2 rounded-md border border-border px-3 text-muted focus-within:border-primary">
+          <app-icon name="search" [size]="16" />
+          <input aria-label="Search patient" placeholder="Patient name or code" class="flex-1 bg-transparent text-sm text-ink outline-none"
+            [value]="search()" (input)="onSearch($any($event.target).value)" />
+        </label>
+      </div>
+
+      <!-- Desktop table -->
+      <div class="hidden relative overflow-x-auto md:block">
+        <table class="w-full min-w-[820px] border-collapse text-sm">
+          <thead>
+            <tr class="bg-[#F9FAFB] text-left text-xs text-muted">
+              <th class="px-4 py-3 font-semibold">Date</th>
+              <th class="px-4 py-3 font-semibold">Token</th>
+              <th class="px-4 py-3 font-semibold">Patient</th>
+              <th class="px-4 py-3 font-semibold">Doctor</th>
+              <th class="px-4 py-3 font-semibold">Diagnosis</th>
+              <th class="px-4 py-3 text-right font-semibold">Fee</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of rows(); track c.id) {
+              <tr class="cursor-pointer border-t border-[#F2F4F7] hover:bg-bg" tabindex="0" (click)="open(c)" (keydown.enter)="open(c)">
+                <td class="px-4 py-3 whitespace-nowrap tabular-nums">{{ c.visit_date }}</td>
+                <td class="px-4 py-3 font-bold tabular-nums">{{ c.queue_token ? '#' + c.queue_token.token_number : '—' }}</td>
+                <td class="px-4 py-3">
+                  <div class="font-semibold">{{ c.patient.full_name }}</div>
+                  <div class="text-xs text-muted">{{ c.patient.patient_code }} · {{ c.created_at.slice(11, 16) }}</div>
+                </td>
+                <td class="px-4 py-3 text-slate-700">{{ c.doctor.name }}</td>
+                <td class="max-w-[260px] truncate px-4 py-3 text-slate-700">{{ c.diagnosis || '—' }}</td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ inr(c.fee) }}</td>
+                <td class="px-4 py-3"><app-status-badge [status]="c.status" /></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="px-4 py-10 text-center text-muted">{{ loading() ? 'Loading…' : 'No consultations match these filters.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile cards -->
+      <ul class="flex flex-col md:hidden">
+        @for (c of rows(); track c.id) {
+          <li class="border-t border-[#F2F4F7] first:border-t-0">
+            <a [routerLink]="['/consultations', c.id]" class="flex flex-col gap-1 px-4 py-3">
+              <span class="flex items-center gap-2">
+                @if (c.queue_token) { <span class="font-bold tabular-nums">#{{ c.queue_token.token_number }}</span> }
+                <span class="flex-1 truncate font-semibold">{{ c.patient.full_name }}</span>
+                <app-status-badge [status]="c.status" />
+              </span>
+              <span class="text-xs text-muted">{{ c.visit_date }} · {{ c.patient.patient_code }} · {{ c.doctor.name }}</span>
+              <span class="flex justify-between gap-2 text-[13px] text-slate-700">
+                <span class="truncate">{{ c.diagnosis || 'No diagnosis yet' }}</span><span class="tabular-nums">{{ inr(c.fee) }}</span>
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="px-4 py-10 text-center text-muted">{{ loading() ? 'Loading…' : 'No consultations match these filters.' }}</li>
+        }
+      </ul>
+
+      <app-pagination [meta]="meta()" noun="consultations" (page)="goTo($event)" />
+    </section>
+
+    @if (showFollowUps()) {
+      <aside class="card flex flex-[1_1_300px] flex-col gap-2.5 p-5" aria-label="Follow-ups due">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold">Follow-ups due</h2>
+          <button type="button" class="btn-ghost size-8 p-0" aria-label="Close follow-ups" (click)="toggleFollowUps()"><app-icon name="x" [size]="16" /></button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="date" aria-label="Follow-ups from" class="input h-9" [value]="dmyToInput(fuFrom())" (change)="setDate('fuFrom', $any($event.target).value)" />
+          <span class="text-muted">–</span>
+          <input type="date" aria-label="Follow-ups to" class="input h-9" [value]="dmyToInput(fuTo())" (change)="setDate('fuTo', $any($event.target).value)" />
+        </div>
+        @for (f of followUps(); track f.id) {
+          <div class="flex items-center gap-2.5 border-t border-[#F2F4F7] py-2.5">
+            <a [routerLink]="['/consultations', f.id]" class="flex flex-1 flex-col gap-0.5 text-ink">
+              <span class="text-sm font-semibold">{{ f.patient.full_name }}</span>
+              <span class="text-xs text-muted">{{ f.follow_up_date }} · {{ f.diagnosis || '—' }}</span>
+            </a>
+            <a routerLink="/appointments/book" [queryParams]="{ patient_id: f.patient.id, doctor_id: f.doctor.id, type: 'follow_up' }"
+              class="inline-flex h-8 items-center rounded-md bg-primary-soft px-2.5 text-[13px] font-semibold text-primary-ink">Book</a>
+          </div>
+        } @empty {
+          <p class="py-6 text-center text-[13px] text-muted">{{ fuLoading() ? 'Loading…' : 'No follow-ups due in this range.' }}</p>
+        }
+        @if ((fuMeta()?.total_pages ?? 1) > 1) {
+          <app-pagination [meta]="fuMeta()" noun="follow-ups" (page)="goToFu($event)" class="-mx-5 -mb-5" />
+        }
+      </aside>
+    }
+  </div>
+</div>

@@ -1,0 +1,204 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex min-h-full flex-col">
+  <header class="flex items-center gap-3 border-b border-border bg-surface px-4 py-3.5 md:px-8">
+    <a [routerLink]="isEdit() ? ['/patients', id()] : ['/patients']" aria-label="Close"
+      class="inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-slate-300 text-slate-700 hover:bg-bg">
+      <app-icon name="x" [size]="20" />
+    </a>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <h1 class="text-lg font-semibold">{{ isEdit() ? 'Edit patient' : 'Register patient' }}</h1>
+      <span class="text-[13px] text-muted">
+        @if (isEdit()) { {{ patientCode() ?? '…' }} } @else { Patient code is generated on save }
+      </span>
+    </div>
+  </header>
+
+  <div class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 px-4 py-4 md:px-8 md:py-6">
+    @if (created(); as cr) {
+      <div role="status" class="flex flex-col gap-2 rounded-[10px] border border-[#B2DDFF] bg-[#EFF8FF] px-3.5 py-3 text-sm text-[#175CD3]">
+        <div class="flex items-start gap-2.5">
+          <app-icon name="alert" class="mt-0.5" />
+          <span class="flex-1">
+            <strong>{{ cr.patient.full_name }}</strong> was registered as {{ cr.patient.patient_code }}.
+            {{ cr.duplicates.length }} existing {{ cr.duplicates.length === 1 ? 'patient uses' : 'patients use' }}
+            {{ phone(cr.patient.phone_number) }} with a similar name — check this is not a duplicate.
+          </span>
+        </div>
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 pl-7">
+          @for (d of cr.duplicates; track d.id) {
+            <li><a [routerLink]="['/patients', d.id]" class="font-semibold text-[#175CD3] underline">{{ d.full_name }} ({{ d.patient_code }})</a></li>
+          }
+        </ul>
+        <div class="pl-7">
+          <a [routerLink]="['/patients', cr.patient.id]" class="btn-primary h-9">Open {{ cr.patient.full_name }}</a>
+        </div>
+      </div>
+    }
+
+    @if (loadError(); as msg) {
+      <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+        <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+        <button type="button" class="font-semibold underline" (click)="load(id()!)">Retry</button>
+      </div>
+    }
+
+    <fieldset [disabled]="loading() || !!created()" class="contents">
+      <!-- Basic details -->
+      <section class="card grid grid-cols-1 gap-4 rounded-[14px] p-5 md:grid-cols-2">
+        <h2 class="text-[15px] font-semibold md:col-span-2">Basic details</h2>
+        <div>
+          <label class="label" for="pf-first">First name <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="pf-first" class="input h-11" formControlName="first_name" autocomplete="given-name" (input)="clearServer('first_name')" />
+          <app-field-error [control]="c.first_name" [server]="serverErrors()['first_name']" />
+        </div>
+        <div>
+          <label class="label" for="pf-last">Last name</label>
+          <input id="pf-last" class="input h-11" formControlName="last_name" autocomplete="family-name" />
+          <app-field-error [control]="c.last_name" [server]="serverErrors()['last_name']" />
+        </div>
+
+        <fieldset class="md:col-span-2">
+          <legend class="label">Gender <span class="text-danger" aria-hidden="true">*</span></legend>
+          <div class="flex gap-2">
+            @for (g of genders; track g.value) {
+              <button type="button" [attr.aria-pressed]="gender() === g.value" (click)="setGender(g.value)"
+                class="h-11 flex-1 rounded-[10px] text-[15px] transition-colors"
+                [class]="gender() === g.value ? 'border-2 border-primary bg-primary-soft font-semibold text-primary-ink' : 'border border-slate-300 bg-surface font-medium text-slate-700 hover:bg-bg'">
+                {{ g.label }}
+              </button>
+            }
+          </div>
+          <app-field-error [control]="c.gender" [server]="serverErrors()['gender']" requiredText="Select a gender." />
+        </fieldset>
+
+        <div class="md:col-span-2">
+          <div class="mb-2 inline-flex rounded-[10px] bg-[#EEF0F3] p-1" role="radiogroup" aria-label="Age input">
+            <button type="button" role="radio" [attr.aria-checked]="dobKnown()" (click)="setDobKnown(true)"
+              class="h-8 rounded-[7px] px-3 text-[13px]" [class]="dobKnown() ? 'bg-surface font-semibold text-ink shadow-sm' : 'font-medium text-slate-600'">DOB known</button>
+            <button type="button" role="radio" [attr.aria-checked]="!dobKnown()" (click)="setDobKnown(false)"
+              class="h-8 rounded-[7px] px-3 text-[13px]" [class]="!dobKnown() ? 'bg-surface font-semibold text-ink shadow-sm' : 'font-medium text-slate-600'">Age only</button>
+          </div>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            @if (dobKnown()) {
+              <div>
+                <label class="label" for="pf-dob">Date of birth <span class="text-danger" aria-hidden="true">*</span></label>
+                <input id="pf-dob" type="date" class="input h-11" formControlName="date_of_birth" [max]="maxDob" (input)="clearServer('date_of_birth')" />
+                @if (c.date_of_birth.touched && c.date_of_birth.hasError('future')) {
+                  <p class="mt-1.5 text-[13px] text-danger">Date of birth cannot be in the future.</p>
+                } @else {
+                  <app-field-error [control]="c.date_of_birth" [server]="serverErrors()['date_of_birth']" requiredText="Enter the date of birth, or switch to age only." />
+                }
+              </div>
+              <div>
+                <span class="label">Age</span>
+                <div class="flex h-11 items-center rounded-md border border-border bg-slate-50 px-3 text-sm text-muted">
+                  {{ agePreview() !== null ? agePreview() + ' years' : '—' }}
+                </div>
+                <p class="mt-1 text-xs text-muted">Calculated from date of birth</p>
+              </div>
+            } @else {
+              <div>
+                <label class="label" for="pf-age">Age in years <span class="text-danger" aria-hidden="true">*</span></label>
+                <input id="pf-age" type="number" inputmode="numeric" min="0" max="130" class="input h-11" formControlName="age_years" (input)="clearServer('age_years')" />
+                <app-field-error [control]="c.age_years" [server]="serverErrors()['age_years'] ?? serverErrors()['date_of_birth']" requiredText="Enter the age in years." />
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact -->
+      <section class="card grid grid-cols-1 gap-4 rounded-[14px] p-5 md:grid-cols-2">
+        <h2 class="text-[15px] font-semibold md:col-span-2">Contact</h2>
+        <div>
+          <label class="label" for="pf-phone">Phone number <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="pf-phone" type="tel" class="input h-11" formControlName="phone_number" placeholder="+91 98123 45678" autocomplete="tel" (input)="clearServer('phone_number')" />
+          <app-field-error [control]="c.phone_number" [server]="serverErrors()['phone_number']" />
+          <p class="mt-1 text-xs text-muted">Family members may share a number.</p>
+        </div>
+        <div>
+          <label class="label" for="pf-email">Email</label>
+          <input id="pf-email" type="email" class="input h-11" formControlName="email" autocomplete="email" (input)="clearServer('email')" />
+          <app-field-error [control]="c.email" [server]="serverErrors()['email']" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="label" for="pf-address">Address</label>
+          <input id="pf-address" class="input h-11" formControlName="address" autocomplete="street-address" />
+          <app-field-error [control]="c.address" [server]="serverErrors()['address']" />
+        </div>
+        <div>
+          <label class="label" for="pf-city">City</label>
+          <input id="pf-city" class="input h-11" formControlName="city" autocomplete="address-level2" />
+          <app-field-error [control]="c.city" [server]="serverErrors()['city']" />
+        </div>
+        <div>
+          <label class="label" for="pf-pin">PIN code</label>
+          <input id="pf-pin" inputmode="numeric" maxlength="6" class="input h-11" formControlName="pin_code" autocomplete="postal-code" (input)="clearServer('pin_code')" />
+          @if (c.pin_code.touched && c.pin_code.hasError('pattern') && !serverErrors()['pin_code']) {
+            <p class="mt-1.5 text-[13px] text-danger">PIN code must be 6 digits.</p>
+          } @else {
+            <app-field-error [control]="c.pin_code" [server]="serverErrors()['pin_code']" />
+          }
+        </div>
+      </section>
+
+      <!-- Medical & emergency -->
+      <section class="card grid grid-cols-1 gap-4 rounded-[14px] p-5 md:grid-cols-2">
+        <h2 class="text-[15px] font-semibold md:col-span-2">Medical &amp; emergency</h2>
+        <fieldset class="md:col-span-2">
+          <legend class="label">Blood group</legend>
+          <div class="flex flex-wrap gap-2">
+            @for (b of bloodGroups; track b) {
+              <button type="button" [attr.aria-pressed]="blood() === b" (click)="setBlood(b)"
+                class="h-11 min-w-14 rounded-[10px] px-3 text-sm font-semibold transition-colors"
+                [class]="blood() === b ? 'border-2 border-primary bg-primary-soft text-primary-ink' : 'border border-slate-300 bg-surface text-slate-700 hover:bg-bg'">
+                {{ b }}
+              </button>
+            }
+          </div>
+          <app-field-error [server]="serverErrors()['blood_group']" />
+        </fieldset>
+        <div>
+          <label class="label" for="pf-allergies">Allergies</label>
+          <input id="pf-allergies" class="input h-11" formControlName="allergies" placeholder="e.g. Penicillin" />
+          <app-field-error [control]="c.allergies" [server]="serverErrors()['allergies']" />
+        </div>
+        <div>
+          <label class="label" for="pf-abha">ABHA number</label>
+          <input id="pf-abha" class="input h-11" formControlName="abha_number" placeholder="12-3456-7890-1234" (input)="clearServer('abha_number')" />
+          <app-field-error [control]="c.abha_number" [server]="serverErrors()['abha_number']" />
+        </div>
+        <div>
+          <label class="label" for="pf-ecn">Emergency contact name</label>
+          <input id="pf-ecn" class="input h-11" formControlName="emergency_contact_name" />
+          <app-field-error [control]="c.emergency_contact_name" [server]="serverErrors()['emergency_contact_name']" />
+        </div>
+        <div>
+          <label class="label" for="pf-ecp">Emergency contact phone</label>
+          <input id="pf-ecp" type="tel" class="input h-11" formControlName="emergency_contact_phone" placeholder="+91 98123 45679" (input)="clearServer('emergency_contact_phone')" />
+          <app-field-error [control]="c.emergency_contact_phone" [server]="serverErrors()['emergency_contact_phone']" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="label" for="pf-notes">Notes</label>
+          <textarea id="pf-notes" rows="3" class="input h-auto py-2" formControlName="notes"></textarea>
+          <app-field-error [control]="c.notes" [server]="serverErrors()['notes']" />
+        </div>
+      </section>
+    </fieldset>
+  </div>
+
+  @if (!created()) {
+    <footer class="sticky bottom-0 z-10 border-t border-border bg-surface px-4 py-3.5 md:px-8">
+      <div class="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-2.5">
+        @if (formError(); as msg) {
+          <p role="alert" class="flex w-full items-center gap-2 text-[13px] text-danger md:w-auto md:flex-1"><app-icon name="alert" [size]="16" />{{ msg }}</p>
+        } @else {
+          <span class="hidden md:block md:flex-1"></span>
+        }
+        <a [routerLink]="isEdit() ? ['/patients', id()] : ['/patients']" class="btn-outline h-12 rounded-xl px-[18px] text-[15px] font-semibold">Cancel</a>
+        <button type="submit" class="btn-primary h-12 flex-1 rounded-xl text-base font-semibold md:flex-none md:px-8" [disabled]="saving() || loading()">
+          {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Register patient' }}
+        </button>
+      </div>
+    </footer>
+  }
+</form>

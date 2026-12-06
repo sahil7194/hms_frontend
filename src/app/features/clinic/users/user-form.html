@@ -1,0 +1,81 @@
+<app-modal [open]="open()" [title]="isEdit() ? 'Edit user' : 'Add user'" [subtitle]="isEdit() ? user()?.email : 'They sign in with this email or phone number'" (closed)="closed.emit()">
+  <form id="user-form" class="flex flex-col gap-4" (ngSubmit)="submit()" [formGroup]="form" novalidate>
+    @if (banner(); as b) {
+      <div role="alert" class="flex gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+        <app-icon name="alert" class="mt-0.5" />
+        <div><p class="font-semibold">{{ b.title }}</p><p>{{ b.text }}</p></div>
+      </div>
+    }
+
+    <div>
+      <label class="label" for="u-name">Full name</label>
+      <input id="u-name" class="input h-10" formControlName="name" autocomplete="off" />
+      <app-field-error [control]="form.controls.name" [server]="serverErrors()['name']" />
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="label" for="u-email">Email</label>
+        <input id="u-email" type="email" class="input h-10" formControlName="email" autocomplete="off" />
+        <app-field-error [control]="form.controls.email" [server]="serverErrors()['email']" />
+      </div>
+      <div>
+        <label class="label" for="u-phone">Phone <span class="font-normal text-muted">optional</span></label>
+        <input id="u-phone" type="tel" class="input h-10" formControlName="phone_number" placeholder="+919812345678" autocomplete="off" />
+        @if (!form.controls.phone_number.touched || !form.controls.phone_number.errors) {
+          @if (!serverErrors()['phone_number']) { <p class="mt-1.5 text-xs text-muted">International format with country code.</p> }
+        }
+        <app-field-error [control]="form.controls.phone_number" [server]="serverErrors()['phone_number']" />
+      </div>
+    </div>
+
+    @if (!isEdit()) {
+      <div>
+        <label class="label" for="u-password">Password</label>
+        <div class="relative">
+          <input id="u-password" class="input h-10 pr-10" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" />
+          <button type="button" class="btn-ghost absolute top-1/2 right-1 size-8 -translate-y-1/2 p-0"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" (click)="showPassword.set(!showPassword())">
+            <app-icon [name]="showPassword() ? 'eyeOff' : 'eye'" [size]="16" />
+          </button>
+        </div>
+        <app-field-error [control]="form.controls.password" [server]="serverErrors()['password']" />
+        @if (!form.controls.password.touched || !form.controls.password.errors) { <p class="mt-1.5 text-xs text-muted">At least 8 characters. Share it with the user privately.</p> }
+      </div>
+    }
+
+    <fieldset class="flex flex-col gap-2">
+      <legend class="label">Roles <span class="font-normal text-muted">(at least one)</span></legend>
+      @for (r of roles(); track r.id) {
+        <label class="flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2.5 text-sm"
+          [class]="roleIds().includes(r.id) ? 'border-primary bg-primary-soft' : 'border-border hover:bg-bg'">
+          <input type="checkbox" class="size-4 accent-primary" [checked]="roleIds().includes(r.id)" (change)="toggleRole(r.id, $any($event.target).checked)" />
+          <span class="flex-1 font-medium">{{ r.name }}</span>
+          @if (r.is_system) { <span class="rounded-full bg-slate-100 px-2 py-px text-[11px] font-semibold text-slate-600">System</span> }
+          <span class="text-xs text-muted">{{ permCount(r) }}</span>
+        </label>
+      } @empty {
+        <p class="text-sm text-muted">Loading roles…</p>
+      }
+      @if (rolesTouched() && !roleIds().length) { <p class="text-[13px] text-danger">Select at least one role.</p> }
+      @if (serverErrors()['role_ids']; as e) { <p class="text-[13px] text-danger">{{ e[0] }}</p> }
+    </fieldset>
+
+    <label class="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5">
+      <span>
+        <span class="block text-sm font-medium">Active</span>
+        <span class="block text-xs text-muted">Inactive users cannot sign in and don't count towards the plan limit.</span>
+      </span>
+      <input type="checkbox" class="peer sr-only" formControlName="is_active" />
+      <span aria-hidden="true" class="flex h-5 w-9 shrink-0 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary items-center rounded-full p-0.5 transition-colors"
+        [class]="form.controls.is_active.value ? 'justify-end bg-primary' : 'justify-start bg-slate-300'">
+        <span class="size-4 rounded-full bg-white shadow"></span>
+      </span>
+    </label>
+  </form>
+
+  <ng-container footer>
+    <button type="button" class="btn-outline h-10" (click)="closed.emit()">Cancel</button>
+    <button type="submit" form="user-form" class="btn-primary h-10" [disabled]="saving()">{{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Add user' }}</button>
+  </ng-container>
+</app-modal>

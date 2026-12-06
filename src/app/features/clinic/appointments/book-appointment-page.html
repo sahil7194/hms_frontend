@@ -1,0 +1,193 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <div class="flex flex-col gap-1">
+    <a routerLink="/appointments" [queryParams]="{ date: day() }" class="mb-1 inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-ink">
+      <app-icon name="chevronRight" [size]="14" class="rotate-180" />Appointments
+    </a>
+    <h1 class="text-2xl font-semibold tracking-[-0.01em]">{{ editing() ? 'Reschedule appointment' : 'Book appointment' }}</h1>
+    @if (editing(); as e) {
+      <p class="text-sm text-muted">Currently {{ e.appointment_date }} · {{ e.start_time ?? 'token only' }} · {{ e.doctor.name }}</p>
+    }
+  </div>
+
+  @if (banner(); as msg) {
+    <div role="alert" class="flex items-start gap-2.5 rounded-md border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-[13px] text-[#912018]">
+      <app-icon name="alert" [size]="16" class="mt-px" /><span class="flex-1">{{ msg }}</span>
+    </div>
+  }
+
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <!-- Form -->
+    <form class="flex flex-col gap-4" (ngSubmit)="submit()" novalidate>
+      <!-- 1 · Patient -->
+      <section class="card flex flex-col gap-3 p-5">
+        <h2 class="flex items-center gap-2 text-[15px] font-semibold">
+          <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-ink">1</span>Patient
+        </h2>
+        <app-patient-picker [patient]="patient()" (patientChange)="onPatient($event)" [locked]="!!editing()" inputId="book-patient" />
+        @if (submitted() && missing().patient) { <p class="text-[13px] text-danger">Select a patient.</p> }
+        <app-field-error [server]="serverErrors()['patient_id']" />
+        @if (!patient() && !editing()) {
+          <p class="text-[13px] text-muted">New patient? <a routerLink="/patients/new" class="font-semibold text-primary hover:text-primary-hover">Register first</a></p>
+        }
+      </section>
+
+      <!-- 2 · Doctor & date -->
+      <section class="card flex flex-col gap-4 p-5">
+        <h2 class="flex items-center gap-2 text-[15px] font-semibold">
+          <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-ink">2</span>Doctor &amp; date
+        </h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="label" for="book-doctor">Doctor</label>
+            <select id="book-doctor" class="input h-10" [ngModel]="doctorId()" (ngModelChange)="onDoctor($event)" name="doctor">
+              <option [ngValue]="null" disabled>Select doctor</option>
+              @for (d of doctors(); track d.id) {
+                <option [ngValue]="d.id">{{ d.name }} · {{ d.specialization }} · {{ inr(d.consultation_fee) }}</option>
+              }
+            </select>
+            @if (doctorsError()) { <p class="mt-1.5 text-[13px] text-danger">Could not load doctors. Reload the page.</p> }
+            @if (submitted() && missing().doctor) { <p class="mt-1.5 text-[13px] text-danger">Select a doctor.</p> }
+            <app-field-error [server]="serverErrors()['doctor_id']" />
+          </div>
+          <div>
+            <label class="label" for="book-date">Date</label>
+            <input id="book-date" type="date" class="input h-10" [min]="minDate" [value]="dateInput()" (change)="onDate($any($event.target).value)" />
+            <p class="mt-1.5 text-xs text-muted">{{ prettyDate(day()) }}</p>
+            <app-field-error [server]="serverErrors()['appointment_date']" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · Time slot -->
+      <section class="card flex flex-col gap-3 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="flex items-center gap-2 text-[15px] font-semibold">
+            <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-ink">3</span>Time slot
+          </h2>
+          @if (slots() && !slots()!.on_leave && slotList().length) {
+            <span class="text-[13px] text-muted">{{ freeCount() }} of {{ slotList().length }} free</span>
+          }
+        </div>
+
+        @if (!doctorId()) {
+          <p class="text-sm text-muted">Pick a doctor to see free slots.</p>
+        } @else if (slotsLoading()) {
+          <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6 xl:grid-cols-8" aria-hidden="true">
+            @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) { <span class="h-[38px] animate-pulse rounded-md bg-slate-100"></span> }
+          </div>
+        } @else if (slotsError(); as msg) {
+          <p class="text-sm text-danger">{{ msg }} <button type="button" class="font-semibold underline" (click)="loadSlots(doctorId(), day())">Retry</button></p>
+        } @else if (slots()?.on_leave) {
+          <div role="status" class="flex items-center gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
+            <app-icon name="alert" [size]="16" />{{ doctor()?.name }} is on leave on {{ prettyDate(day()) }}. Choose another date or doctor.
+          </div>
+        } @else if (!slotList().length) {
+          <p class="text-sm text-muted">{{ doctor()?.name }} has no schedule on this day.</p>
+        } @else {
+          <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6 xl:grid-cols-8" role="group" aria-label="Time slots">
+            @for (s of slotList(); track s.start_time) {
+              <button type="button" [disabled]="!s.available" [attr.aria-pressed]="startTime() === s.start_time" (click)="pickSlot(s.start_time)"
+                class="h-[38px] rounded-md text-[13px] font-semibold tabular-nums transition-colors"
+                [class]="startTime() === s.start_time
+                  ? 'border-2 border-primary bg-primary text-white'
+                  : s.available ? 'border border-slate-300 bg-surface text-ink hover:border-primary hover:bg-primary-soft' : 'cursor-not-allowed border border-border bg-[#F2F4F7] text-muted line-through'">
+                {{ s.start_time }}
+              </button>
+            }
+          </div>
+          <p class="text-xs text-muted">Struck-through slots are taken or past.</p>
+        }
+
+        @if (doctorId() && !slots()?.on_leave && !slotsLoading()) {
+          <label class="mt-1 flex items-center gap-2 text-[13px] text-ink">
+            <input type="checkbox" class="size-4 accent-primary" [checked]="startTime() === null" (change)="pickSlot($any($event.target).checked ? null : undefined)" />
+            No fixed slot (token only)
+          </label>
+        }
+        @if (submitted() && missing().slot) { <p class="text-[13px] text-danger">Pick a slot, or choose “No fixed slot”.</p> }
+        <app-field-error [server]="serverErrors()['start_time'] ?? serverErrors()['end_time']" />
+      </section>
+
+      <!-- 4 · Details -->
+      <section class="card flex flex-col gap-4 p-5">
+        <h2 class="flex items-center gap-2 text-[15px] font-semibold">
+          <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-ink">4</span>Visit details
+        </h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <fieldset>
+            <legend class="label">Visit type</legend>
+            <div class="flex gap-1 rounded-[10px] bg-[#EEF0F3] p-1" role="radiogroup" aria-label="Visit type">
+              @for (t of types; track t) {
+                <button type="button" role="radio" [attr.aria-checked]="type() === t" (click)="type.set(t)"
+                  class="h-8 flex-1 rounded-[7px] text-[13px]"
+                  [class]="type() === t ? 'bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'font-medium text-slate-600 hover:text-ink'">
+                  {{ humanize(t) }}
+                </button>
+              }
+            </div>
+          </fieldset>
+          <div>
+            <label class="label" for="book-source">Source</label>
+            <select id="book-source" class="input h-10" name="source" [ngModel]="source()" (ngModelChange)="source.set($event)">
+              @for (s of sources; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="label" for="book-reason">Reason <span class="font-normal text-muted">(optional)</span></label>
+          <input id="book-reason" class="input h-10" name="reason" maxlength="250" placeholder="Fever since 3 days" [ngModel]="reason()" (ngModelChange)="reason.set($event)" />
+          <app-field-error [server]="serverErrors()['reason']" />
+        </div>
+      </section>
+
+      <!-- Mobile sticky submit -->
+      <div class="sticky bottom-16 z-10 -mx-4 flex items-center gap-3 border-t border-border bg-surface px-4 py-3 md:bottom-0 md:mx-0 md:rounded-lg md:border shadow-[0_-4px_12px_rgba(16,24,40,0.06)] lg:hidden">
+        <span class="min-w-0 flex-1 truncate text-[13px] text-muted">
+          {{ timeLabel() ?? 'Pick a slot' }}{{ doctor() ? ' · ' + doctor()!.name : '' }}
+        </span>
+        <button type="submit" class="btn-primary h-11 px-4" [disabled]="saving() || loadingEdit()">
+          {{ saving() ? 'Saving…' : editing() ? 'Reschedule' : 'Confirm booking' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Summary -->
+    <aside class="card hidden flex-col gap-4 p-5 lg:sticky lg:top-6 lg:flex">
+      <h2 class="text-base font-semibold">Summary</h2>
+      <dl class="flex flex-col gap-3 text-sm">
+        <div class="flex flex-col gap-0.5">
+          <dt class="text-xs text-muted">Patient</dt>
+          <dd class="font-medium">
+            @if (patient(); as p) { {{ p.full_name }} <span class="font-normal text-muted">· {{ p.patient_code }}</span> } @else { <span class="text-muted">—</span> }
+          </dd>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <dt class="text-xs text-muted">Doctor</dt>
+          <dd class="font-medium">
+            @if (doctor(); as d) { {{ d.name }} <span class="font-normal text-muted">· {{ d.specialization }}</span> } @else { <span class="text-muted">—</span> }
+          </dd>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <dt class="text-xs text-muted">When</dt>
+          <dd class="font-medium">{{ prettyDate(day()) }}<br /><span class="tabular-nums">{{ timeLabel() ?? '—' }}</span></dd>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <dt class="text-xs text-muted">Visit</dt>
+          <dd class="font-medium">{{ humanize(type()) }} · {{ humanize(source()) }}</dd>
+        </div>
+        @if (fee() !== null) {
+          <div class="flex items-center justify-between border-t border-border pt-3">
+            <dt class="text-xs text-muted">{{ type() === 'follow_up' ? 'Follow-up fee' : 'Consultation fee' }}</dt>
+            <dd class="font-semibold tabular-nums">{{ inr(fee()) }}</dd>
+          </div>
+        }
+      </dl>
+      <div class="flex flex-col gap-2 border-t border-border pt-4">
+        <button type="button" class="btn-primary h-11" [disabled]="saving() || loadingEdit()" (click)="submit()">
+          {{ saving() ? 'Saving…' : editing() ? 'Save new time' : 'Book appointment' }}
+        </button>
+        <a routerLink="/appointments" [queryParams]="{ date: day() }" class="btn-outline h-10">Cancel</a>
+      </div>
+    </aside>
+  </div>
+</div>

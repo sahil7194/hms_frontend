@@ -1,3 +1,63 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+/* Design tokens — mirror of the "Foundations" board on the design canvas. */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border: #e4e7ec;
+  --color-ink: #101828;
+  --color-muted: #5b6475;
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-primary-soft: #e6f4f2;
+  --color-primary-ink: #0f5d57;
+  --color-danger: #b42318;
+  --color-warning: #b54708;
+  --color-sidebar-dark: #101828;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-sm text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+/* Reusable primitives (Tailwind v4 utilities, so they compose with @apply and variants). */
+@utility btn {
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-primary text-white hover:bg-primary-hover;
+}
+@utility btn-outline {
+  @apply btn border border-border bg-surface text-ink hover:bg-bg;
+}
+@utility btn-ghost {
+  @apply btn text-muted hover:bg-bg hover:text-ink;
+}
+@utility btn-danger {
+  @apply btn border border-border bg-surface text-danger hover:bg-red-50;
+}
+@utility input {
+  @apply h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none;
+}
+@utility label {
+  @apply mb-1.5 block text-[13px] font-medium text-ink;
+}
+@utility card {
+  @apply rounded-lg border border-border bg-surface;
+}

@@ -1,0 +1,159 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/platform/clinics" class="hover:text-ink">Clinics</a> / <span class="font-medium text-ink">Onboard clinic</span>
+  </nav>
+  <h1 class="text-2xl font-semibold">Onboard a new clinic</h1>
+
+  @if (created(); as c) {
+    <!-- Provisioning progress -->
+    <section class="card max-w-[640px] p-6" aria-live="polite">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-primary-soft text-lg font-bold text-primary-ink">{{ c.name.charAt(0) }}</span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-lg font-semibold">{{ c.name }}</p>
+          <p class="font-mono text-xs text-muted">{{ c.slug }}</p>
+        </div>
+        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          [class]="c.status === 'active' ? 'bg-green-100 text-green-800' : c.provisioning?.failed_step ? 'bg-red-50 text-danger' : 'bg-sky-100 text-sky-800'">
+          {{ c.status === 'active' ? 'Active' : c.provisioning?.failed_step ? 'Setup stopped' : 'Provisioning' }}
+        </span>
+      </div>
+      <ol class="mt-6 flex flex-col gap-3">
+        @for (s of provSteps; track s) {
+          @let st = stepState(s);
+          <li class="flex items-center gap-3 text-sm">
+            <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+              [class]="st === 'done' ? 'bg-primary text-white' : st === 'fail' ? 'bg-danger text-white' : st === 'now' ? 'border-2 border-primary' : 'bg-border'">
+              @if (st === 'done') { ✓ } @else if (st === 'fail') { ! } @else if (st === 'now') { <span class="size-2 animate-pulse rounded-full bg-primary"></span> }
+            </span>
+            <span [class]="st === 'todo' ? 'text-muted' : 'font-medium'">{{ stepLabels[s] }}</span>
+          </li>
+        }
+      </ol>
+      @if (c.provisioning?.failed_step; as f) {
+        <div role="alert" class="mt-5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+          Setup stopped at “{{ stepLabels[f] }}”. Retrying is safe – finished steps are skipped.
+        </div>
+        <button type="button" class="btn-primary mt-4" (click)="retry()" [disabled]="retrying()">{{ retrying() ? 'Retrying…' : 'Retry provisioning' }}</button>
+      } @else if (c.status === 'active') {
+        <p class="mt-5 text-sm text-muted">The clinic admin can now sign in with the email and temporary password you set.</p>
+        <div class="mt-4 flex gap-2">
+          <a [routerLink]="['/platform/clinics', c.id]" class="btn-primary">Open clinic</a>
+          <a routerLink="/platform/clinics" class="btn-outline">Back to clinics</a>
+        </div>
+      } @else {
+        <p class="mt-5 text-sm text-muted">On submit the clinic starts as Provisioning, then turns Active when setup finishes.</p>
+      }
+    </section>
+  } @else {
+    <ol class="flex flex-wrap gap-2" aria-label="Steps">
+      @for (w of wizard; track w; let i = $index) {
+        <li>
+          <button type="button" (click)="goTo(i)" [disabled]="i > step()" [attr.aria-current]="i === step() ? 'step' : null"
+            class="flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium"
+            [class]="i === step() ? 'border-primary bg-primary-soft text-primary-ink' : i < step() ? 'border-border text-ink' : 'border-border text-muted'">
+            <span class="inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold"
+              [class]="i < step() ? 'bg-primary text-white' : i === step() ? 'bg-white text-primary-ink' : 'bg-bg'">{{ i < step() ? '✓' : i + 1 }}</span>
+            {{ w }}
+          </button>
+        </li>
+      }
+    </ol>
+
+    @if (formError(); as m) {
+      <div role="alert" class="flex max-w-[760px] gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+        <app-icon name="alert" class="mt-px" /><span>{{ m }}</span>
+      </div>
+    }
+
+    <section class="card max-w-[760px] p-5 md:p-6">
+      @switch (step()) {
+        @case (0) {
+          <h2 class="mb-4 text-base font-semibold">1 · Clinic details</h2>
+          <app-clinic-fields [group]="profile" [errors]="errors()">
+            <div class="sm:col-span-2">
+              <label for="c-slug" class="label">Slug</label>
+              <input id="c-slug" [formControl]="slug" (input)="onSlugInput()" class="input h-10 font-mono" />
+              @if (slug.hasError('required') && slug.touched) {
+                <p class="mt-1.5 text-[13px] text-danger">Enter a slug.</p>
+              } @else if (slug.hasError('pattern') && slug.touched) {
+                <p class="mt-1.5 text-[13px] text-danger">3–40 lower-case letters, digits or hyphens, starting with a letter.</p>
+              } @else if (err('slug'); as e) {
+                <app-field-error [server]="e" />
+              } @else {
+                <p class="mt-1.5 text-[13px] text-muted">Permanent – can’t be changed later.</p>
+              }
+            </div>
+          </app-clinic-fields>
+        }
+        @case (1) {
+          <h2 class="mb-4 text-base font-semibold">2 · Plan</h2>
+          <div class="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Plan">
+            @for (p of plans(); track p.id) {
+              <button type="button" role="radio" [attr.aria-checked]="planId.value === p.id" (click)="pickPlan(p.id)"
+                class="flex flex-col items-start gap-1 rounded-lg p-4 text-left"
+                [class]="planId.value === p.id ? 'border-2 border-primary bg-[#F0FAF8]' : 'border border-slate-300 bg-surface hover:border-slate-400'">
+                <span class="font-semibold">{{ p.name }}</span>
+                <span class="text-lg font-bold tabular-nums">{{ inr(p.price) }} <span class="text-xs font-normal text-muted">/ {{ p.validity_months }} mo</span></span>
+                <span class="text-xs text-muted">{{ limits(p) }}</span>
+              </button>
+            }
+          </div>
+          @if (planId.touched && planId.invalid) { <p class="mt-2 text-[13px] text-danger">Choose a plan.</p> }
+          <app-field-error [server]="err('subscription_plan_id')" />
+        }
+        @case (2) {
+          <h2 class="mb-1 text-base font-semibold">3 · First admin user</h2>
+          <p class="mb-4 text-[13px] text-muted">Gets the Clinic Admin role.</p>
+          <div [formGroup]="admin" class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="a-name" class="label">Name</label>
+              <input id="a-name" formControlName="name" class="input h-10" />
+              <app-field-error [control]="admin.controls.name" [server]="err('admin_user.name')" requiredText="Enter the admin’s name." />
+            </div>
+            <div>
+              <label for="a-email" class="label">Email</label>
+              <input id="a-email" type="email" formControlName="email" class="input h-10" />
+              <app-field-error [control]="admin.controls.email" [server]="err('admin_user.email')" requiredText="Enter the admin’s email." />
+            </div>
+            <div>
+              <label for="a-phone" class="label">Phone <span class="font-normal text-muted">(optional)</span></label>
+              <input id="a-phone" formControlName="phone_number" class="input h-10" placeholder="+919800000001" />
+              <app-field-error [control]="admin.controls.phone_number" [server]="err('admin_user.phone_number')" />
+            </div>
+            <div>
+              <app-password-field fieldId="a-password" label="Temporary password" autocomplete="new-password" [meter]="true"
+                [control]="admin.controls.password" [server]="err('admin_user.password')" requiredText="Set a temporary password." />
+            </div>
+          </div>
+        }
+        @default {
+          <h2 class="mb-4 text-base font-semibold">4 · Review &amp; provision</h2>
+          @let v = profile.getRawValue();
+          <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+            <dt class="text-muted">Clinic</dt><dd class="font-medium">{{ v.name }} <span class="font-mono text-xs text-muted">· {{ slug.value }}</span></dd>
+            <dt class="text-muted">Type</dt><dd>{{ v.org_type === 'clinic' ? 'Clinic' : 'Small hospital' }} · {{ v.timezone }}</dd>
+            <dt class="text-muted">Contact</dt><dd>{{ v.email }} · {{ v.phone_number }}</dd>
+            <dt class="text-muted">Address</dt><dd>{{ v.address }}, {{ v.city }}, {{ v.state }} {{ v.pin_code }}</dd>
+            <dt class="text-muted">GSTIN</dt><dd class="font-mono">{{ v.gstin || '—' }}</dd>
+            <dt class="text-muted">Plan</dt><dd>@if (selectedPlan(); as p) { {{ p.name }} · {{ inr(p.price) }} / {{ p.validity_months }} months · {{ limits(p) }} }</dd>
+            <dt class="text-muted">Admin</dt><dd>{{ admin.value.name }} · {{ admin.value.email }}</dd>
+          </dl>
+          <p class="mt-5 rounded-md bg-bg px-3.5 py-3 text-[13px] text-muted">
+            On submit the clinic starts as <strong>Provisioning</strong>, then turns <strong>Active</strong> when setup finishes:
+            {{ provSteps.length }} steps, from creating the schema to the first invoice and admin login.
+          </p>
+        }
+      }
+
+      <div class="mt-6 flex justify-between gap-2 border-t border-border pt-4">
+        @if (step() > 0) { <button type="button" class="btn-outline" (click)="back()">Back</button> } @else { <a routerLink="/platform/clinics" class="btn-outline">Cancel</a> }
+        @if (step() < 3) {
+          <button type="button" class="btn-primary" (click)="next()">Continue</button>
+        } @else {
+          <button type="button" class="btn-primary" (click)="submit()" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create clinic' }}</button>
+        }
+      </div>
+    </section>
+  }
+</div>

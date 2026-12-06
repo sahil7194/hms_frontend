@@ -1,0 +1,130 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-2xl font-semibold tracking-[-0.01em]">{{ greeting }}</h1>
+      <p class="text-sm text-muted">{{ today }}@if (clinicName) { · {{ clinicName }} }</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a *appCan="'patient.create'" routerLink="/patients/new" class="btn-outline h-10">Register patient</a>
+      <a *appCan="'appointment.create'" routerLink="/appointments/book" class="btn-outline h-10">Book appointment</a>
+      <a *appCan="'queue.manage'" routerLink="/queue" class="btn-primary h-10"><app-icon name="plus" />Walk-in token</a>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-3" [class]="kpis().length === 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-4'">
+    @for (k of kpis(); track k.label) {
+      <div class="card flex flex-col gap-1.5 p-4">
+        <span class="flex items-center gap-1.5 text-[13px] text-muted"><span class="size-2 rounded-full" [style.background]="k.dot"></span>{{ k.label }}</span>
+        <span class="text-[28px] leading-tight font-bold tabular-nums">{{ loading() && k.value === '–' ? '…' : k.value }}</span>
+        @if (k.hint) { <span class="text-xs text-muted">{{ k.hint }}</span> }
+      </div>
+    }
+  </div>
+  @if (queuesFailed()) {
+    <p role="status" class="-mt-2 flex items-center gap-1.5 text-[13px] text-warning"><app-icon name="alert" [size]="14" />Live queue numbers are unavailable right now. They'll retry in 30 s.</p>
+  }
+
+  <div class="flex flex-wrap items-start gap-5">
+    <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+      <!-- Per doctor -->
+      @if (canQueue) {
+        <section class="card" aria-labelledby="docs-title">
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <h2 id="docs-title" class="text-base font-semibold">Doctors today</h2>
+            <a routerLink="/queue" class="text-[13px] font-semibold text-primary hover:text-primary-hover">Open live queue</a>
+          </div>
+          <ul class="divide-y divide-slate-100">
+            @for (row of queues(); track row.doctor.id) {
+              <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                <span class="flex min-w-40 flex-1 flex-col">
+                  <span class="font-semibold">{{ row.doctor.name }}</span>
+                  @if (row.queue?.current; as cur) {
+                    <span class="truncate text-[13px] text-muted">{{ cur.status === 'called' ? 'Called' : 'With' }} {{ cur.patient.full_name }}</span>
+                  } @else if (row.queue) {
+                    <span class="text-[13px] text-muted">{{ row.queue.summary.waiting ? 'Ready for next patient' : 'No one waiting' }}</span>
+                  } @else {
+                    <span class="text-[13px] text-warning">Queue unavailable</span>
+                  }
+                </span>
+                <span class="flex items-center gap-2">
+                  <span class="text-xs text-muted">Now serving</span>
+                  <span class="flex h-9 min-w-12 items-center justify-center rounded-md px-2 text-base font-bold tabular-nums"
+                    [class]="row.queue?.current ? (row.queue?.current?.status === 'called' ? 'bg-blue-100 text-blue-700' : 'bg-violet-100 text-violet-800') : 'bg-slate-100 text-slate-500'">
+                    {{ row.queue?.current ? '#' + row.queue?.current?.token_number : '–' }}
+                  </span>
+                </span>
+                <span class="w-20 text-right text-sm"><span class="font-semibold tabular-nums">{{ row.queue?.summary?.waiting ?? '–' }}</span> <span class="text-muted">waiting</span></span>
+                <span class="hidden w-20 text-right text-sm sm:inline"><span class="font-semibold tabular-nums">{{ row.queue?.summary?.completed ?? '–' }}</span> <span class="text-muted">done</span></span>
+                <a routerLink="/queue" class="btn-ghost size-8 p-0" [attr.aria-label]="'Open queue for ' + row.doctor.name"><app-icon name="chevronRight" /></a>
+              </li>
+            } @empty {
+              <li class="px-5 py-10 text-center text-sm text-muted">{{ loading() ? 'Loading doctors…' : queuesFailed() ? 'Could not load doctors.' : 'No active doctors.' }}</li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- Patients per hour -->
+      @if (canConsultations) {
+        <section class="card flex flex-col gap-3 p-5" aria-labelledby="chart-title">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="chart-title" class="text-base font-semibold">Patients seen per hour</h2>
+            @if (peak(); as p) { <span class="text-[13px] text-muted">Busiest · {{ p.label }} ({{ p.count }})</span> }
+          </div>
+          @if (bars(); as b) {
+            @if (consultations()?.length) {
+              <svg [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" class="h-auto w-full" role="img"
+                [attr.aria-label]="'Completed consultations per hour today, ' + consultations()!.length + ' in total'">
+                <line x1="0" [attr.x2]="chart.w" [attr.y1]="chart.h - chart.pad" [attr.y2]="chart.h - chart.pad" stroke="#E4E7EC" />
+                @for (bar of b; track bar.hour; let i = $index) {
+                  <g>
+                    <title>{{ bar.label }}: {{ bar.count }} {{ bar.count === 1 ? 'patient' : 'patients' }}</title>
+                    @if (bar.count) {
+                      <rect [attr.x]="barX(i)" [attr.y]="chart.h - chart.pad - barH(bar.count)" [attr.width]="barW()" [attr.height]="barH(bar.count)" rx="3" fill="#0F766E" />
+                      <text [attr.x]="barX(i) + barW() / 2" [attr.y]="chart.h - chart.pad - barH(bar.count) - 5" text-anchor="middle" font-size="11" font-weight="600" fill="#101828">{{ bar.count }}</text>
+                    }
+                    <text [attr.x]="barX(i) + barW() / 2" [attr.y]="chart.h - 6" text-anchor="middle" font-size="11" fill="#5B6475">{{ bar.label }}</text>
+                  </g>
+                }
+              </svg>
+            } @else {
+              <p class="py-8 text-center text-sm text-muted">No completed consultations yet today.</p>
+            }
+          } @else {
+            <p class="py-8 text-center text-sm text-muted">{{ loading() ? 'Loading…' : 'Consultation data is unavailable right now.' }}</p>
+          }
+        </section>
+      }
+    </div>
+
+    <!-- Upcoming -->
+    @if (canAppointments) {
+      <aside class="card flex flex-[1_1_300px] flex-col gap-3.5 p-5" aria-labelledby="up-title">
+        <div class="flex items-center justify-between">
+          <h2 id="up-title" class="text-base font-semibold">Upcoming today</h2>
+          @if (appointments()) { <span class="text-[13px] text-muted">{{ bookedCount() }} booked</span> }
+        </div>
+        @if (upcoming(); as list) {
+          @for (a of list; track a.id) {
+            <div class="flex items-center gap-3 border-t border-slate-100 pt-2.5">
+              <span class="w-12 text-sm font-semibold tabular-nums" [class.text-warning]="a.late">{{ a.start_time ?? '—' }}</span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate text-sm font-medium">{{ a.patient.full_name }}</span>
+                <span class="truncate text-xs text-muted">{{ a.doctor.name }}{{ a.late ? ' · running late' : '' }}</span>
+              </span>
+              <app-status-badge [status]="a.status" />
+            </div>
+          } @empty {
+            <p class="border-t border-slate-100 pt-3 text-sm text-muted">No more appointments today.</p>
+          }
+          <a routerLink="/appointments" class="text-[13px] font-semibold text-primary hover:text-primary-hover">All appointments</a>
+        } @else {
+          <p class="border-t border-slate-100 pt-3 text-sm text-muted">{{ loading() ? 'Loading…' : 'Appointments are unavailable right now.' }}</p>
+        }
+      </aside>
+    }
+  </div>
+
+  @if (updatedAt()) { <p class="text-xs text-muted">Updated {{ updatedAt() }} · refreshes every 30 s</p> }
+</div>

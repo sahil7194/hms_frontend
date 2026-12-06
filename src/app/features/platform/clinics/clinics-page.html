@@ -1,0 +1,134 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-2xl font-semibold">Clinics</h1>
+      <p class="text-sm text-muted">Every tenant on the platform · one schema per clinic</p>
+    </div>
+    <a *appCan="'platform.clinic.create'" routerLink="new" class="btn-primary h-10"><app-icon name="plus" />Onboard clinic</a>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    @for (k of kpis(); track k.label) {
+      <div class="card flex flex-col gap-1 p-4">
+        <span class="text-[13px] text-muted">{{ k.label }}</span>
+        <span class="text-[26px] font-bold tabular-nums">{{ k.value }}</span>
+      </div>
+    }
+  </div>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="card">
+    <div class="flex flex-wrap gap-2.5 border-b border-border px-4 py-3.5">
+      <label class="flex h-[38px] flex-[1_1_260px] items-center gap-2 rounded-md border border-slate-300 bg-surface px-3 text-muted focus-within:border-primary">
+        <app-icon name="search" [size]="16" />
+        <input aria-label="Search clinics" placeholder="Search name, slug, city" class="flex-1 bg-transparent text-sm text-ink outline-none"
+          [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+      </label>
+      <select aria-label="Status" class="input h-[38px] w-auto font-medium" [ngModel]="status()" (ngModelChange)="setFilter('status', $event)">
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="suspended">Suspended</option>
+        <option value="provisioning">Provisioning</option>
+        <option value="closed">Closed</option>
+      </select>
+      <select aria-label="Type" class="input h-[38px] w-auto font-medium" [ngModel]="orgType()" (ngModelChange)="setFilter('org', $event)">
+        <option value="">All types</option>
+        <option value="clinic">Clinic</option>
+        <option value="small_hospital">Small hospital</option>
+      </select>
+    </div>
+
+    <div class="hidden relative overflow-x-auto md:block">
+      <table class="w-full min-w-[860px] border-collapse text-sm">
+        <thead>
+          <tr class="bg-slate-50 text-left text-xs text-muted">
+            <th class="px-4 py-3 font-semibold">Clinic</th>
+            <th class="px-4 py-3 font-semibold">Type</th>
+            <th class="px-4 py-3 font-semibold">City</th>
+            <th class="px-4 py-3 font-semibold">Plan</th>
+            <th class="px-4 py-3 font-semibold">Valid till</th>
+            <th class="px-4 py-3 font-semibold">Status</th>
+            <th class="px-4 py-3 text-right font-semibold">Actions</th>
+          </tr>
+        </thead>
+        <tbody [class.opacity-60]="loading()">
+          @for (c of rows(); track c.id) {
+            <tr class="border-t border-slate-100">
+              <td class="px-4 py-3">
+                <a [routerLink]="[c.id]" class="font-semibold hover:text-primary">{{ c.name }}</a>
+                <div class="font-mono text-xs text-muted">{{ c.slug }}</div>
+              </td>
+              <td class="px-4 py-3 text-slate-700">{{ orgLabel[c.org_type] }}</td>
+              <td class="px-4 py-3 text-slate-700">{{ c.city }}, {{ c.state }}</td>
+              <td class="px-4 py-3 text-slate-700">{{ c.current_subscription?.plan?.name ?? '—' }}</td>
+              <td class="px-4 py-3 tabular-nums" [class]="expiringSoon(c) ? 'font-semibold text-warning' : 'text-slate-700'">
+                {{ c.current_subscription?.valid_till ?? 'No plan' }}
+              </td>
+              <td class="px-4 py-3"><app-status-badge [status]="c.status" /></td>
+              <td class="relative px-4 py-3 text-right whitespace-nowrap">
+                <a [routerLink]="[c.id]" class="text-[13px] font-semibold text-primary hover:text-primary-hover">Open</a>
+                @if (c.status === 'active' || c.status === 'suspended') {
+                  <button *appCan="'platform.clinic.update'" type="button" class="btn-ghost ml-1 size-8 p-0 align-middle"
+                    [attr.aria-label]="'More actions for ' + c.name" [attr.aria-expanded]="menuFor() === c.id"
+                    (click)="menuFor.set(menuFor() === c.id ? null : c.id)">
+                    <app-icon name="more" />
+                  </button>
+                }
+                @if (menuFor() === c.id) {
+                  <div role="menu" class="absolute top-full right-4 z-10 -mt-1 w-44 rounded-md border border-border bg-surface p-1 text-left shadow-lg">
+                    @if (c.status === 'active') {
+                      <button role="menuitem" type="button" class="block w-full rounded px-2.5 py-2 text-left text-[13px] hover:bg-bg" (click)="askStatus(c, 'suspended')">Suspend</button>
+                    } @else {
+                      <button role="menuitem" type="button" class="block w-full rounded px-2.5 py-2 text-left text-[13px] hover:bg-bg" (click)="askStatus(c, 'active')">Reactivate</button>
+                    }
+                    <button role="menuitem" type="button" class="block w-full rounded px-2.5 py-2 text-left text-[13px] text-danger hover:bg-bg" (click)="askStatus(c, 'closed')">Close clinic</button>
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="px-4 py-12 text-center text-muted">{{ loading() ? 'Loading clinics…' : 'No clinics match these filters.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="divide-y divide-slate-100 md:hidden">
+      @for (c of rows(); track c.id) {
+        <li>
+          <a [routerLink]="[c.id]" class="flex items-center gap-3 px-4 py-3">
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="truncate font-semibold">{{ c.name }}</span>
+              <span class="text-xs text-muted">{{ c.city }} · {{ c.current_subscription?.plan?.name ?? 'No plan' }} · till {{ c.current_subscription?.valid_till ?? '—' }}</span>
+            </span>
+            <app-status-badge [status]="c.status" />
+          </a>
+        </li>
+      } @empty {
+        <li class="px-4 py-12 text-center text-muted">{{ loading() ? 'Loading clinics…' : 'No clinics match these filters.' }}</li>
+      }
+    </ul>
+
+    <div class="flex items-center justify-between border-t border-border px-4 py-3 text-[13px] text-muted">
+      <span>{{ range() }}</span>
+      @if ((meta()?.total_pages ?? 1) > 1) {
+        <span class="flex gap-2">
+          <button type="button" class="btn-outline h-8" [disabled]="page() <= 1" (click)="goTo(page() - 1)">Previous</button>
+          <button type="button" class="btn-outline h-8" [disabled]="page() >= (meta()?.total_pages ?? 1)" (click)="goTo(page() + 1)">Next</button>
+        </span>
+      }
+    </div>
+  </div>
+</div>
+
+@if (pending(); as p) {
+  @let t = dialogText();
+  <app-confirm-dialog [open]="true" [title]="t.title" [message]="t.message" [confirmLabel]="t.label" [danger]="p.status !== 'active'"
+    [askReason]="p.status !== 'active'" reasonPlaceholder="e.g. invoice overdue" [busy]="busy()" (confirmed)="changeStatus($event)" (closed)="pending.set(null)" />
+}

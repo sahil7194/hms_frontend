@@ -1,0 +1,195 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-[-0.01em]">Subscription &amp; billing</h1>
+    <p class="text-sm text-muted">Your plan, usage and invoices. To change plans, contact the platform team.</p>
+  </div>
+
+  <div class="flex flex-wrap items-stretch gap-5">
+    <!-- Current plan -->
+    <section class="card flex flex-[1_1_340px] flex-col gap-3.5 p-5" aria-labelledby="cur-title">
+      <div class="flex items-center justify-between">
+        <h2 id="cur-title" class="text-base font-semibold">Current plan</h2>
+        @if (current(); as c) { <app-status-badge [status]="c.status" /> }
+      </div>
+      @if (currentError(); as msg) {
+        <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+          <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+          <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+        </div>
+      } @else if (current(); as c) {
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <span class="text-[28px] leading-tight font-bold">{{ c.plan.name }}</span>
+          <span class="text-sm text-muted"><span class="font-semibold text-ink tabular-nums">{{ inr(c.price) }}</span> / {{ term() }}</span>
+        </div>
+        <div class="text-sm text-muted tabular-nums">
+          {{ c.valid_from }} → {{ c.valid_till }}
+          @if (daysLeft() !== null) {
+            · <span [class]="daysLeft()! < 30 ? 'font-semibold text-warning' : ''">{{ daysLeft()! < 0 ? 'expired' : daysLeft() + ' days left' }}</span>
+          }
+        </div>
+        @if (daysLeft() !== null && daysLeft()! < 30) {
+          <div role="status" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
+            <app-icon name="alert" [size]="16" class="mt-px" />
+            <span>Your plan {{ daysLeft()! < 0 ? 'has expired' : 'ends in ' + daysLeft() + ' days' }}. Renew to keep the queue, appointments and consultations running.</span>
+          </div>
+        }
+        <div class="flex flex-col gap-3 text-[13px]">
+          @for (u of usage(); track u.label) {
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between"><span>{{ u.label }}</span><span class="font-semibold tabular-nums">{{ u.used }} / {{ u.max ?? '∞' }}</span></div>
+              <div class="h-1.5 rounded-full bg-border" role="progressbar" [attr.aria-label]="u.label + ' used'" [attr.aria-valuenow]="u.used" aria-valuemin="0" [attr.aria-valuemax]="u.max">
+                <div class="h-full rounded-full" [class]="u.pct >= 80 ? 'bg-warning' : 'bg-primary'" [style.width.%]="u.max ? u.pct : 4"></div>
+              </div>
+            </div>
+          }
+        </div>
+        <div class="mt-auto flex flex-wrap gap-2 pt-1 text-xs text-muted">
+          <span>Auto-renew {{ c.auto_renew ? 'on' : 'off' }}</span>
+        </div>
+      } @else if (currentLoaded()) {
+        <p class="text-sm text-muted">No active subscription. Contact the platform team to choose a plan.</p>
+      } @else {
+        <p class="text-sm text-muted">Loading plan…</p>
+      }
+    </section>
+
+    <!-- Plans -->
+    <section class="card flex flex-[2_1_480px] flex-col gap-3 p-5" aria-labelledby="plans-title">
+      <h2 id="plans-title" class="text-base font-semibold">Available plans</h2>
+      @if (plansError(); as msg) {
+        <p class="text-sm text-danger">{{ msg }}</p>
+      }
+      <div class="grid gap-2.5 sm:grid-cols-3">
+        @for (p of plans(); track p.id) {
+          @let isCurrent = current()?.plan?.code === p.code;
+          <div class="flex flex-col gap-1 rounded-[10px] p-3.5" [class]="isCurrent ? 'border-2 border-primary' : 'border border-border'">
+            <span class="text-sm font-bold">{{ p.name }} @if (isCurrent) { <span class="text-[11px] font-semibold text-primary">· current</span> }</span>
+            <span class="text-lg font-bold tabular-nums">{{ inr(p.price) }}</span>
+            <span class="text-xs text-muted">{{ limit(p.max_doctors, 'doctor') }} · {{ limit(p.max_users, 'user') }} · {{ p.validity_months }} months</span>
+            <ul class="mt-2 flex flex-col gap-1 text-xs">
+              @for (f of featureList(p); track f.label) {
+                <li class="flex items-center gap-1.5" [class]="f.on ? 'text-slate-700' : 'text-slate-400 line-through'">
+                  <app-icon [name]="f.on ? 'check' : 'x'" [size]="12" />{{ f.label }}
+                </li>
+              }
+            </ul>
+            <button type="button" class="mt-3 h-9" [class]="planAction(p) === 'Upgrade' ? 'btn-primary' : 'btn-outline'" (click)="planModal.set(p)">
+              {{ planAction(p) }}
+            </button>
+          </div>
+        } @empty {
+          @if (!plansError()) { <p class="text-sm text-muted">Loading plans…</p> }
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- Invoices -->
+  <section class="card" aria-labelledby="inv-title">
+    <div class="border-b border-border px-5 py-4"><h2 id="inv-title" class="text-base font-semibold">Invoices</h2></div>
+    @if (invoicesError(); as msg) {
+      <div role="alert" class="m-5 flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+        <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+        <button type="button" class="font-semibold underline" (click)="loadInvoices()">Retry</button>
+      </div>
+    } @else {
+      <div class="hidden relative overflow-x-auto md:block">
+        <table class="w-full min-w-[800px] border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-left text-xs text-muted">
+              <th class="px-5 py-3 font-semibold">Invoice</th>
+              <th class="px-4 py-3 font-semibold">Date</th>
+              <th class="px-4 py-3 text-right font-semibold">Amount</th>
+              <th class="px-4 py-3 text-right font-semibold">GST</th>
+              <th class="px-4 py-3 text-right font-semibold">Total</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+              <th class="px-5 py-3"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of invoices(); track i.id) {
+              <tr class="border-t border-slate-100" [class.opacity-60]="i.status === 'void'">
+                <td class="px-5 py-3 font-mono text-[13px]">
+                  <a [routerLink]="['invoices', i.id]" class="font-medium text-ink hover:text-primary">{{ i.invoice_number }}</a>
+                </td>
+                <td class="px-4 py-3 text-slate-700 tabular-nums">{{ isoDate(i.issued_at) }}</td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ inr(i.subtotal) }}</td>
+                <td class="px-4 py-3 text-right text-slate-700 tabular-nums">{{ inr(i.tax_amount) }}</td>
+                <td class="px-4 py-3 text-right font-semibold tabular-nums">{{ inr(i.total_amount) }}</td>
+                <td class="px-4 py-3"><app-status-badge [status]="i.status" /></td>
+                <td class="px-5 py-3 text-right whitespace-nowrap">
+                  <a [routerLink]="['invoices', i.id]" class="text-[13px] font-semibold text-primary hover:text-primary-hover">View</a>
+                  <span class="text-slate-300"> · </span>
+                  <button type="button" class="text-[13px] font-semibold text-primary hover:text-primary-hover disabled:opacity-50" [disabled]="downloading() === i.id" (click)="download(i)">
+                    {{ downloading() === i.id ? 'Preparing…' : 'Download' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="px-5 py-12 text-center text-muted">{{ invoicesLoading() ? 'Loading invoices…' : 'No invoices yet.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ul class="divide-y divide-slate-100 md:hidden">
+        @for (i of invoices(); track i.id) {
+          <li>
+            <a [routerLink]="['invoices', i.id]" class="flex items-center gap-3 px-4 py-3">
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="truncate font-mono text-[13px] font-medium">{{ i.invoice_number }}</span>
+                <span class="text-xs text-muted tabular-nums">{{ isoDate(i.issued_at) }} · {{ inr(i.total_amount) }}</span>
+              </span>
+              <app-status-badge [status]="i.status" />
+              <app-icon name="chevronRight" [size]="16" class="text-muted" />
+            </a>
+          </li>
+        } @empty {
+          <li class="px-4 py-12 text-center text-muted">{{ invoicesLoading() ? 'Loading invoices…' : 'No invoices yet.' }}</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- History -->
+  <section class="card flex flex-col gap-1 p-5" aria-labelledby="hist-title">
+    <h2 id="hist-title" class="mb-1.5 text-base font-semibold">Subscription history</h2>
+    @for (h of history(); track h.id) {
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 py-2.5 text-sm">
+        <span class="min-w-24 font-semibold">{{ h.plan.name }}</span>
+        <span class="flex-1 text-muted tabular-nums">{{ h.valid_from }} → {{ h.valid_till }}</span>
+        <span class="text-slate-700 tabular-nums">{{ inr(h.price) }}</span>
+        <app-status-badge [status]="h.status" />
+      </div>
+    } @empty {
+      <p class="border-t border-slate-100 pt-3 text-sm text-muted">No subscriptions yet.</p>
+    }
+  </section>
+
+  @if (canSeeProfile) {
+    <app-clinic-profile />
+  }
+</div>
+
+<app-modal [open]="!!planModal()" [title]="planModal() ? planAction(planModal()!) + ' · ' + planModal()!.name : ''" (closed)="planModal.set(null)">
+  @if (planModal(); as p) {
+    <div class="flex flex-col gap-3 text-sm text-slate-700">
+      <p>
+        <strong class="text-ink">{{ p.name }}</strong> costs <strong class="text-ink tabular-nums">{{ inr(p.price) }}</strong> for {{ p.validity_months }} months
+        ({{ limit(p.max_doctors, 'doctor') }}, {{ limit(p.max_users, 'user') }}).
+      </p>
+      <p>Online payment isn't available in the app yet. To {{ planAction(p).toLowerCase() }}, contact platform support. They will raise an invoice that you can pay by UPI, card or bank transfer.</p>
+      @if (openInvoice(); as inv) {
+        <div class="flex items-center gap-3 rounded-md border border-border bg-bg px-3 py-2.5">
+          <app-icon name="invoices" class="text-muted" />
+          <span class="flex-1">
+            Open invoice <span class="font-mono text-[13px]">{{ inv.invoice_number }}</span> · balance <strong class="tabular-nums">{{ inr(inv.balance) }}</strong>
+          </span>
+          <a [routerLink]="['invoices', inv.id]" class="text-[13px] font-semibold text-primary" (click)="planModal.set(null)">View</a>
+        </div>
+      }
+    </div>
+  }
+  <ng-container footer>
+    <button type="button" class="btn-primary h-10" (click)="planModal.set(null)">Got it</button>
+  </ng-container>
+</app-modal>

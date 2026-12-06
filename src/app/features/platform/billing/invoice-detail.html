@@ -1,0 +1,173 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7 print:p-0">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted print:hidden">
+    <a routerLink="/platform/invoices" class="hover:text-ink">Invoices</a> / <span class="font-medium text-ink">{{ invoice()?.invoice_number ?? '…' }}</span>
+  </nav>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span><a routerLink="/platform/invoices" class="font-semibold underline">Back to invoices</a>
+    </div>
+  }
+
+  @if (invoice(); as i) {
+    <header class="flex flex-wrap items-center gap-3">
+      <h1 class="font-mono text-2xl font-semibold">{{ i.invoice_number }}</h1>
+      <app-status-badge [status]="i.status" />
+      @if (overdue()) { <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-danger">Overdue</span> }
+      <span class="flex-1"></span>
+      <div class="flex flex-wrap gap-2 print:hidden">
+        @if (canManage && i.status === 'draft') {
+          <button type="button" class="btn-outline h-10" (click)="openEdit()">Edit draft</button>
+          <button type="button" class="btn-primary h-10" (click)="issue()" [disabled]="busy()">Issue invoice</button>
+        }
+        <button type="button" class="btn-outline h-10" (click)="printNow()">Download PDF</button>
+        @if (canVoid()) { <button type="button" class="btn-outline h-10 text-danger" (click)="confirmVoid.set(true)">Void</button> }
+      </div>
+    </header>
+
+    <div class="flex flex-wrap items-start gap-5">
+      <article class="card flex min-w-0 flex-[999_1_520px] flex-col gap-6 p-5 md:p-8 print:border-0 print:shadow-none">
+        <div class="flex flex-wrap justify-between gap-6">
+          <div>
+            <p class="text-xs font-semibold tracking-[0.06em] text-muted uppercase">Billed to</p>
+            <p class="mt-1 font-semibold">{{ i.billing_name }}</p>
+            @if (i.billing_gstin) { <p class="font-mono text-[13px]">GSTIN {{ i.billing_gstin }}</p> }
+            @if (clinic(); as c) { <p class="text-[13px] text-muted">{{ c.address }}, {{ c.city }} {{ c.pin_code }}</p> }
+          </div>
+          <dl class="grid grid-cols-[auto_auto] gap-x-5 gap-y-1 text-[13px]">
+            <dt class="text-muted">Issued</dt><dd class="tabular-nums">{{ i.issued_at ? stamp(i.issued_at) : 'Not issued (draft)' }}</dd>
+            <dt class="text-muted">Due</dt><dd class="tabular-nums" [class.text-danger]="overdue()">{{ i.due_date ?? '—' }}</dd>
+            @if (i.clinic_subscription_id) { <dt class="text-muted">Subscription</dt><dd>#{{ i.clinic_subscription_id }}</dd> }
+            @if (i.paid_at) { <dt class="text-muted">Paid</dt><dd class="tabular-nums">{{ stamp(i.paid_at) }}</dd> }
+          </dl>
+        </div>
+
+        <table class="w-full text-sm">
+          <thead><tr class="border-b border-border text-left text-xs text-muted"><th class="py-2 font-semibold">Description</th><th class="py-2 text-right font-semibold">Amount</th></tr></thead>
+          <tbody>
+            @for (l of i.line_items ?? []; track $index) {
+              <tr class="border-b border-slate-100">
+                <td class="py-3"><div class="font-medium">{{ l.description }}</div>@if (l.detail) { <div class="text-[13px] text-muted">{{ l.detail }}</div> }</td>
+                <td class="py-3 text-right tabular-nums">{{ inr(l.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <dl class="ml-auto grid w-full max-w-[320px] grid-cols-[1fr_auto] gap-y-2 text-sm">
+          <dt class="text-muted">Subtotal</dt><dd class="text-right tabular-nums">{{ inr(i.subtotal) }}</dd>
+          <dt class="text-muted">GST 18% <span class="text-xs">(CGST 9% + SGST 9%)</span></dt><dd class="text-right tabular-nums">{{ inr(i.tax_amount) }}</dd>
+          <dt class="border-t border-border pt-2 font-semibold">Total</dt><dd class="border-t border-border pt-2 text-right font-semibold tabular-nums">{{ inr(i.total_amount) }}</dd>
+          @if (i.status !== 'void') {
+            <dt class="text-muted">Paid</dt><dd class="text-right tabular-nums">− {{ inr(i.amount_paid) }}</dd>
+            <dt class="text-base font-bold">Balance due</dt><dd class="text-right text-base font-bold tabular-nums">{{ inr(i.balance) }}</dd>
+          } @else {
+            <dt class="col-span-2 text-[13px] text-muted">This invoice is void – nothing is due.</dt>
+          }
+        </dl>
+      </article>
+
+      <aside class="flex flex-[1_1_340px] flex-col gap-5 print:hidden">
+        <section class="card" aria-labelledby="pay-h">
+          <h2 id="pay-h" class="border-b border-border px-5 py-4 text-base font-semibold">Payments</h2>
+          <ul class="divide-y divide-slate-100">
+            @for (p of i.payments; track p.id) {
+              <li class="px-5 py-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="flex-1 font-semibold tabular-nums">{{ inr(p.amount) }}</span>
+                  <app-status-badge [status]="p.payment_status" />
+                </div>
+                <p class="mt-0.5 text-[13px] text-muted">{{ modeText(p) }} · <span class="font-mono">{{ p.gateway_ref ?? '—' }}</span> · {{ stamp(p.paid_at ?? p.created_at) }}</p>
+                <div class="mt-1.5 flex flex-wrap gap-3 text-[13px] font-semibold">
+                  @if (canManage && p.payment_status === 'pending') {
+                    <button type="button" class="text-primary" (click)="statusFor.set({ payment: p, to: 'success' })">Mark success</button>
+                    <button type="button" class="text-danger" (click)="statusFor.set({ payment: p, to: 'failed' })">Mark failed</button>
+                  }
+                  @if (canManage && p.payment_status === 'success') {
+                    <button type="button" class="text-danger" (click)="statusFor.set({ payment: p, to: 'refunded' })">Mark refunded</button>
+                  }
+                  @if (p.gateway !== 'manual') {
+                    <button type="button" class="text-muted hover:text-ink" [attr.aria-expanded]="payloadOpen() === p.id" (click)="payloadOpen.set(payloadOpen() === p.id ? null : p.id)">Gateway payload</button>
+                  }
+                </div>
+                @if (payloadOpen() === p.id) { <pre class="mt-2 relative overflow-x-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{{ payloadJson(p) }}</pre> }
+              </li>
+            } @empty {
+              <li class="px-5 py-6 text-center text-sm text-muted">No payments yet.</li>
+            }
+          </ul>
+        </section>
+
+        @if (canPay()) {
+          <section class="card p-5" aria-labelledby="rec-h">
+            <h2 id="rec-h" class="text-base font-semibold">Record payment</h2>
+            <div class="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <label for="pay-amount" class="label">Amount (₹)</label>
+                <input id="pay-amount" type="number" min="0.01" step="0.01" class="input h-10 tabular-nums" [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
+                <app-field-error [server]="payErrors()['amount']" />
+              </div>
+              <div>
+                <label for="pay-mode" class="label">Mode</label>
+                <select id="pay-mode" class="input h-10" [ngModel]="mode()" (ngModelChange)="mode.set($event)">
+                  @for (m of modes; track m) { <option [value]="m">{{ modeLabel[m] }}</option> }
+                </select>
+              </div>
+              <div class="col-span-2">
+                <label for="pay-ref" class="label">Reference (UTR / cheque no.)</label>
+                <input id="pay-ref" class="input h-10 font-mono" [ngModel]="ref()" (ngModelChange)="ref.set($event)" />
+                <app-field-error [server]="payErrors()['gateway_ref']" />
+              </div>
+              <div class="col-span-2">
+                <label for="pay-at" class="label">Paid at</label>
+                <input id="pay-at" type="datetime-local" class="input h-10" [ngModel]="paidAt()" (ngModelChange)="paidAt.set($event)" />
+                <app-field-error [server]="payErrors()['paid_at']" />
+              </div>
+            </div>
+            <button type="button" class="btn-primary mt-4 w-full" (click)="recordPayment()" [disabled]="paying()">{{ paying() ? 'Saving…' : 'Record payment' }}</button>
+          </section>
+        }
+      </aside>
+    </div>
+
+    <app-confirm-dialog [open]="confirmVoid()" [title]="'Void ' + i.invoice_number + '?'" confirmLabel="Void invoice" [danger]="true" [busy]="busy()"
+      message="The invoice stays on record but nothing is due. Use a manual invoice for a corrected amount." (confirmed)="doVoid()" (closed)="confirmVoid.set(false)" />
+    @if (statusFor(); as s) {
+      @let t = statusText();
+      <app-confirm-dialog [open]="true" [title]="t.title" [message]="t.message" [confirmLabel]="t.label" [danger]="s.to !== 'success'" [askReason]="t.reason"
+        reasonPlaceholder="e.g. duplicate payment" [busy]="busy()" (confirmed)="setPaymentStatus($event)" (closed)="statusFor.set(null)" />
+    }
+    <app-modal [open]="editOpen()" title="Edit draft invoice" (closed)="editOpen.set(false)">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="col-span-2">
+          <label for="e-note" class="label">Description</label>
+          <input id="e-note" class="input h-10" [ngModel]="eNote()" (ngModelChange)="eNote.set($event)" />
+        </div>
+        <div>
+          <label for="e-sub" class="label">Subtotal (₹)</label>
+          <input id="e-sub" type="number" min="0" step="0.01" class="input h-10 tabular-nums" [ngModel]="eSubtotal()" (ngModelChange)="eSubtotal.set($event)" />
+          <app-field-error [server]="eErrors()['subtotal']" />
+        </div>
+        <div>
+          <label for="e-tax" class="label">GST (₹)</label>
+          <div class="flex gap-2">
+            <input id="e-tax" type="number" min="0" step="0.01" class="input h-10 tabular-nums" [ngModel]="eTax()" (ngModelChange)="eTax.set($event)" />
+            <button type="button" class="btn-outline h-10 shrink-0 px-2.5 text-xs" (click)="gst18()">18%</button>
+          </div>
+          <app-field-error [server]="eErrors()['tax_amount']" />
+        </div>
+        <div>
+          <label for="e-due" class="label">Due date</label>
+          <input id="e-due" type="date" class="input h-10" [ngModel]="eDue()" (ngModelChange)="eDue.set($event)" />
+          <app-field-error [server]="eErrors()['due_date']" />
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" class="btn-outline" (click)="editOpen.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" (click)="saveEdit()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save draft' }}</button>
+      </div>
+    </app-modal>
+  } @else if (!error()) {
+    <p class="text-sm text-muted">Loading…</p>
+  }
+</div>

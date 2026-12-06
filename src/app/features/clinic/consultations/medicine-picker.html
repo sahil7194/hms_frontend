@@ -1,0 +1,29 @@
+<label class="flex h-[38px] items-center gap-2 rounded-md border-2 border-primary bg-surface px-3 text-muted">
+  <app-icon name="search" [size]="16" />
+  <input #box aria-label="Add medicine" role="combobox" aria-autocomplete="list" aria-controls="med-options"
+    [attr.aria-expanded]="open() && optionCount() > 0" [attr.aria-activedescendant]="open() && optionCount() ? 'med-opt-' + active() : null"
+    placeholder="Add medicine — type to search" autocomplete="off" class="flex-1 bg-transparent text-sm text-ink outline-none"
+    [value]="term()" (input)="onInput(box.value)" (keydown)="onKey($event)" (focus)="open.set(true)" (blur)="onBlur()" />
+  @if (loading()) { <span class="text-xs">…</span> }
+</label>
+@if (open() && optionCount() > 0) {
+  <ul id="med-options" role="listbox" class="absolute top-full right-0 left-0 z-20 mt-1 max-h-80 overflow-y-auto rounded-md border border-border bg-surface py-1 shadow-lg">
+    @for (m of results(); track m.id; let i = $index) {
+      <li [id]="'med-opt-' + i" role="option" [attr.aria-selected]="i === active()" (mousedown)="$event.preventDefault()" (click)="choose(i)"
+        (mouseenter)="active.set(i)" class="flex cursor-pointer flex-col px-3 py-2" [class.bg-primary-soft]="i === active()">
+        <span class="text-sm font-semibold">{{ m.name }}</span>
+        <span class="text-xs text-muted">
+          {{ m.generic_name || '—' }} · {{ humanize(m.form) }} · {{ m.default_dosage || '—' }} · {{ m.default_frequency || '—' }}
+          {{ m.default_duration_days ? '· ' + m.default_duration_days + ' d' : '' }}
+        </span>
+      </li>
+    }
+    @if (term().trim()) {
+      <li [id]="'med-opt-' + results().length" role="option" [attr.aria-selected]="active() === results().length" (mousedown)="$event.preventDefault()"
+        (click)="choose(results().length)" (mouseenter)="active.set(results().length)"
+        class="cursor-pointer border-t border-border px-3 py-2 text-sm" [class.bg-primary-soft]="active() === results().length">
+        Add “<strong>{{ term().trim() }}</strong>” as free text
+      </li>
+    }
+  </ul>
+}

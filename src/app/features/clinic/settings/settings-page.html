@@ -1,0 +1,102 @@
+<form class="flex flex-col gap-5 p-4 md:px-8 md:py-7" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-page-header title="Settings" [subtitle]="loading() && !settings() ? 'Loading…' : lastUpdated()">
+    @if (canEdit()) {
+      @if (dirty()) { <button type="button" class="btn-ghost h-10" (click)="discard()" [disabled]="saving()">Discard</button> }
+      <button type="submit" class="btn-primary h-10 px-4" [disabled]="saving() || !dirty() || !settings()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+    } @else {
+      <span class="inline-flex items-center gap-1.5 text-[13px] text-muted"><app-icon name="lock" [size]="14" />View only – ask an admin to change settings</span>
+    }
+  </app-page-header>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="flex flex-wrap items-start gap-5" [class.opacity-60]="loading() && !settings()">
+    <div class="flex min-w-0 flex-[999_1_480px] flex-col gap-4">
+      <section class="card grid grid-cols-1 gap-4 p-5 sm:grid-cols-2" aria-labelledby="s-booking">
+        <h2 id="s-booking" class="text-base font-semibold sm:col-span-2">Patients &amp; booking</h2>
+        <div>
+          <label class="label" for="s-prefix">Patient code prefix</label>
+          <input id="s-prefix" class="input h-10" formControlName="patient_code_prefix" maxlength="10" autocomplete="off" />
+          <p class="mt-1.5 text-xs text-muted">New codes look like {{ codeExample() }}</p>
+          <app-field-error [control]="form.controls.patient_code_prefix" [server]="serverErrors()['patient_code_prefix']" />
+        </div>
+        <div>
+          <label class="label" for="s-slot">Default slot length</label>
+          <select id="s-slot" class="input h-10" formControlName="default_slot_minutes">
+            @for (m of slotOptions; track m) { <option [ngValue]="m">{{ m }} minutes</option> }
+          </select>
+          <p class="mt-1.5 text-xs text-muted">Used when a doctor schedule leaves it empty</p>
+          <app-field-error [server]="serverErrors()['default_slot_minutes']" />
+        </div>
+        <label class="flex items-center justify-between gap-3 rounded-[10px] border border-border p-3.5 sm:col-span-2" [class.cursor-pointer]="canEdit()">
+          <span class="flex flex-col gap-0.5">
+            <span class="text-sm font-semibold">Allow online booking</span>
+            <span class="text-[13px] text-muted">Patients can book from the clinic's booking page. Requires a plan with online booking.</span>
+          </span>
+          <input type="checkbox" role="switch" class="peer sr-only" formControlName="allow_online_booking" />
+          <span aria-hidden="true" class="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-disabled:opacity-50
+            after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"></span>
+        </label>
+      </section>
+
+      <section class="card flex flex-col gap-3 p-5" aria-labelledby="s-token">
+        <h2 id="s-token" class="text-base font-semibold">Queue token numbering</h2>
+        <div role="radiogroup" aria-labelledby="s-token" class="flex flex-col gap-3">
+          @for (o of tokenOptions; track o.value) {
+            <label class="flex gap-3 rounded-[10px] p-3.5 text-sm"
+              [class]="value().token_reset === o.value ? 'border-2 border-primary bg-[#F0FAF8]' : 'border border-border'"
+              [class.cursor-pointer]="canEdit()">
+              <input type="radio" formControlName="token_reset" [value]="o.value" class="mt-0.5 size-[18px] accent-primary" />
+              <span class="flex flex-col gap-0.5">
+                <span class="font-semibold">{{ o.title }}</span>
+                <span class="text-[13px] text-muted">{{ o.hint }}</span>
+              </span>
+            </label>
+          }
+        </div>
+        <app-field-error [server]="serverErrors()['token_reset']" />
+      </section>
+
+      <section class="card flex flex-col gap-3.5 p-5" aria-labelledby="s-rx">
+        <h2 id="s-rx" class="text-base font-semibold">Prescription print</h2>
+        <div>
+          <label class="label" for="s-header">Header</label>
+          <textarea id="s-header" rows="3" class="input h-auto resize-y py-2.5 leading-normal" formControlName="prescription_header" maxlength="500"
+            placeholder="Clinic name&#10;Address&#10;Phone"></textarea>
+          <p class="mt-1.5 text-xs text-muted">First line prints bold. {{ (value().prescription_header ?? '').length }}/500</p>
+          <app-field-error [control]="form.controls.prescription_header" [server]="serverErrors()['prescription_header']" />
+        </div>
+        <div>
+          <label class="label" for="s-footer">Footer</label>
+          <input id="s-footer" class="input h-10" formControlName="prescription_footer" maxlength="300" placeholder="Valid for 30 days" />
+          <app-field-error [control]="form.controls.prescription_footer" [server]="serverErrors()['prescription_footer']" />
+        </div>
+      </section>
+    </div>
+
+    <aside class="card flex flex-[1_1_300px] flex-col gap-3 p-5" aria-labelledby="s-preview">
+      <h2 id="s-preview" class="text-sm font-semibold text-muted">Print preview</h2>
+      <div class="flex aspect-[210/297] flex-col gap-2.5 overflow-hidden rounded-sm border border-border p-5 text-[11px]">
+        <div class="border-b-2 border-primary pb-2">
+          @for (line of headerLines(); track $index; let first = $first) {
+            <div class="min-h-[1lh] whitespace-pre-wrap" [class]="first ? 'text-[13px] font-bold text-ink' : 'text-[11px] text-muted'">{{ line }}</div>
+          } @empty {
+            <div class="text-[13px] font-bold text-muted/60">Your clinic header</div>
+          }
+        </div>
+        <div class="h-2 w-[70%] rounded-xs bg-slate-100"></div>
+        <div class="h-2 w-[55%] rounded-xs bg-slate-100"></div>
+        <div class="text-lg font-bold text-primary" aria-hidden="true">℞</div>
+        <div class="h-2 w-[85%] rounded-xs bg-slate-100"></div>
+        <div class="h-2 w-[80%] rounded-xs bg-slate-100"></div>
+        <div class="h-2 w-[60%] rounded-xs bg-slate-100"></div>
+        <div class="mt-auto border-t border-border pt-2 text-muted">{{ footer() || ' ' }}</div>
+      </div>
+    </aside>
+  </div>
+</form>

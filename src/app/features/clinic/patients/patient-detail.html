@@ -1,0 +1,313 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/patients" class="text-primary hover:text-primary-hover">Patients</a>
+    <span aria-hidden="true"> / </span>
+    <span class="font-medium text-ink">{{ patient()?.full_name ?? '…' }}</span>
+  </nav>
+
+  @if (notFound()) {
+    <div class="card flex flex-col items-center gap-3 px-6 py-16 text-center">
+      <app-icon name="patients" [size]="32" class="text-muted" />
+      <h1 class="text-lg font-semibold">Patient not found</h1>
+      <p class="text-sm text-muted">The record may have been deleted.</p>
+      <a routerLink="/patients" class="btn-outline">Back to patients</a>
+    </div>
+  } @else if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load(id()!)">Retry</button>
+    </div>
+  } @else if (loading() && !patient()) {
+    <div class="card flex items-center gap-3.5 p-5" aria-busy="true">
+      <span class="size-14 animate-pulse rounded-full bg-slate-100"></span>
+      <span class="flex flex-1 flex-col gap-2">
+        <span class="h-5 w-48 animate-pulse rounded bg-slate-100"></span>
+        <span class="h-4 w-72 animate-pulse rounded bg-slate-100"></span>
+      </span>
+    </div>
+  }
+
+  @if (patient(); as p) {
+    <!-- Header card -->
+    <section class="card flex flex-col gap-4 p-4 md:flex-row md:flex-wrap md:items-center md:gap-3.5 md:p-5">
+      <div class="flex min-w-0 flex-1 items-center gap-3.5 md:basis-[300px]">
+        <span class="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xl font-bold text-primary-ink">{{ initials(p.full_name) }}</span>
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <h1 class="text-[22px] font-bold md:text-2xl md:font-semibold">
+            {{ p.full_name }}
+            <span class="block text-sm font-normal text-muted md:inline md:text-[15px]">
+              {{ p.patient_code }} · {{ p.age_years }} y · {{ humanize(p.gender) }}@if (p.blood_group) { · {{ p.blood_group }} }
+            </span>
+          </h1>
+          <span class="flex flex-wrap gap-1.5">
+            @if (p.allergies) {
+              <span class="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-danger">
+                <app-icon name="alert" [size]="12" [stroke]="2.2" />Allergy: {{ p.allergies }}
+              </span>
+            } @else {
+              <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">No known allergies</span>
+            }
+            @if (p.abha_number) {
+              <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">ABHA {{ p.abha_number }}</span>
+            }
+            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">{{ phone(p.phone_number) }}</span>
+          </span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <a *appCan="'patient.update'" [routerLink]="['/patients', p.id, 'edit']" class="btn-outline h-10 font-semibold">Edit</a>
+        <a *appCan="'appointment.create'" routerLink="/appointments/book" [queryParams]="{ patient_id: p.id }" class="btn-primary h-10 font-semibold">
+          <app-icon name="appointments" [size]="16" />Book appointment
+        </a>
+        <button *appCan="'patient.delete'" type="button" class="btn-danger col-span-2 h-10 sm:col-span-1" (click)="confirmDelete.set(true)">Delete</button>
+      </div>
+    </section>
+
+    @if (p.open_queue_token; as t) {
+      <div role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-4 py-3.5 text-sm" [class]="tokenTone(t.status)">
+        <span class="font-bold">Token #{{ t.token_number }} today</span>
+        <span>{{ tokenText(t.status) }} {{ t.doctor.name }}</span>
+        <a routerLink="/queue" class="ml-auto font-semibold underline-offset-2 hover:underline">Open queue</a>
+      </div>
+    }
+
+    <!-- Tabs -->
+    <div role="tablist" aria-label="Patient records" class="-mx-4 flex gap-6 relative overflow-x-auto border-b border-border px-4 md:mx-0 md:px-0">
+      @for (t of tabs(); track t.key) {
+        <button role="tab" type="button" [attr.aria-selected]="tab() === t.key" (click)="tab.set(t.key)"
+          class="-mb-px h-10 shrink-0 border-b-2 text-sm whitespace-nowrap"
+          [class]="tab() === t.key ? 'border-primary font-semibold text-primary' : 'border-transparent font-medium text-muted hover:text-ink'">
+          {{ t.label }}@if (t.count != null) { · {{ t.count }} }
+        </button>
+      }
+    </div>
+
+    @switch (tab()) {
+      @case ('overview') {
+        <div role="tabpanel" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <section class="card px-5 py-2">
+            <h2 class="pt-3 pb-1 text-[15px] font-semibold">Contact</h2>
+            @for (i of info(); track i.k) {
+              <div class="flex justify-between gap-3 border-b border-slate-100 py-2.5 text-sm last:border-0">
+                <span class="text-muted">{{ i.k }}</span><span class="text-right font-medium">{{ i.v }}</span>
+              </div>
+            }
+          </section>
+
+          <div class="flex flex-col gap-4">
+            <section class="card flex flex-col gap-2.5 px-5 py-4">
+              <h2 class="text-[15px] font-semibold">Upcoming appointments</h2>
+              @for (a of p.upcoming_appointments; track a.id) {
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    <strong class="tabular-nums">{{ a.appointment_date }}@if (a.start_time) { · {{ a.start_time }} }</strong><br />
+                    <span class="text-[13px] text-muted">{{ humanize(a.type) }} · {{ a.doctor.name }}</span>
+                  </span>
+                  <app-status-badge [status]="a.status" />
+                </div>
+              } @empty {
+                <p class="text-sm text-muted">No upcoming appointments.</p>
+              }
+            </section>
+
+            <section class="card px-5 py-2">
+              <h2 class="pt-3 pb-1 text-[15px] font-semibold">Emergency contact</h2>
+              <div class="flex justify-between gap-3 border-b border-slate-100 py-2.5 text-sm">
+                <span class="text-muted">Name</span><span class="text-right font-medium">{{ p.emergency_contact_name ?? '—' }}</span>
+              </div>
+              <div class="flex justify-between gap-3 py-2.5 text-sm">
+                <span class="text-muted">Phone</span><span class="text-right font-medium tabular-nums">{{ phone(p.emergency_contact_phone) }}</span>
+              </div>
+            </section>
+
+            <section class="card flex flex-col gap-1.5 px-5 py-4">
+              <h2 class="text-[15px] font-semibold">Notes</h2>
+              <p class="text-sm whitespace-pre-line" [class.text-muted]="!p.notes">{{ p.notes ?? 'No notes.' }}</p>
+            </section>
+          </div>
+        </div>
+      }
+
+      @case ('visits') {
+        <section role="tabpanel" class="card" [class.opacity-60]="visitsLoading()">
+          <div class="hidden relative overflow-x-auto md:block">
+            <table class="w-full min-w-[720px] border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-left text-xs text-muted">
+                  <th class="px-4 py-3 font-semibold">Date</th>
+                  <th class="px-4 py-3 font-semibold">Doctor</th>
+                  <th class="px-4 py-3 font-semibold">Diagnosis</th>
+                  <th class="px-4 py-3 font-semibold">Status</th>
+                  <th class="px-4 py-3"><span class="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of visits()?.data ?? []; track v.id) {
+                  <tr class="cursor-pointer border-t border-slate-100 hover:bg-slate-50/60" [routerLink]="['/consultations', v.id]">
+                    <td class="px-4 py-3 whitespace-nowrap tabular-nums">{{ v.visit_date }}
+                      @if (v.queue_token) { <span class="block text-xs text-muted">Token #{{ v.queue_token.token_number }}</span> }
+                    </td>
+                    <td class="px-4 py-3 text-slate-700">{{ v.doctor.name }}</td>
+                    <td class="px-4 py-3">
+                      <span class="font-semibold">{{ v.diagnosis ?? '—' }}</span>
+                      @if (v.chief_complaint) { <span class="block text-xs text-muted">{{ v.chief_complaint }}</span> }
+                    </td>
+                    <td class="px-4 py-3"><app-status-badge [status]="v.status" /></td>
+                    <td class="px-4 py-3 text-right">
+                      <a [routerLink]="['/consultations', v.id]" class="text-[13px] font-semibold text-primary" (click)="$event.stopPropagation()">Open</a>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="px-4 py-12 text-center text-muted">{{ visitsLoading() ? 'Loading visits…' : 'No visits yet.' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <ul class="flex flex-col gap-2.5 p-3 md:hidden">
+            @for (v of visits()?.data ?? []; track v.id) {
+              <li>
+                <a [routerLink]="['/consultations', v.id]" class="flex flex-col gap-1 rounded-[14px] border border-border bg-surface p-3.5">
+                  <span class="flex justify-between gap-2 text-xs text-muted"><span>{{ v.visit_date }}</span><span>{{ v.doctor.name }}</span></span>
+                  <span class="flex items-center justify-between gap-2">
+                    <span class="text-[15px] font-semibold">{{ v.diagnosis ?? v.chief_complaint ?? '—' }}</span>
+                    <app-status-badge [status]="v.status" />
+                  </span>
+                  @if (v.diagnosis && v.chief_complaint) { <span class="text-[13px] text-slate-700">{{ v.chief_complaint }}</span> }
+                </a>
+              </li>
+            } @empty {
+              <li class="py-10 text-center text-sm text-muted">{{ visitsLoading() ? 'Loading visits…' : 'No visits yet.' }}</li>
+            }
+          </ul>
+          <app-pagination [meta]="visits()?.meta" noun="visits" (page)="loadVisits($event)" />
+        </section>
+      }
+
+      @case ('appointments') {
+        <section role="tabpanel" class="card" [class.opacity-60]="apptsLoading()">
+          <div class="hidden relative overflow-x-auto md:block">
+            <table class="w-full min-w-[720px] border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-left text-xs text-muted">
+                  <th class="px-4 py-3 font-semibold">Date</th>
+                  <th class="px-4 py-3 font-semibold">Doctor</th>
+                  <th class="px-4 py-3 font-semibold">Type</th>
+                  <th class="px-4 py-3 font-semibold">Reason</th>
+                  <th class="px-4 py-3 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of appts()?.data ?? []; track a.id) {
+                  <tr class="border-t border-slate-100">
+                    <td class="px-4 py-3 whitespace-nowrap tabular-nums">{{ a.appointment_date }}
+                      <span class="block text-xs text-muted">{{ a.start_time ? a.start_time + '–' + a.end_time : 'Token only' }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-700">{{ a.doctor.name }}</td>
+                    <td class="px-4 py-3 text-slate-700">{{ humanize(a.type) }} <span class="block text-xs text-muted">{{ humanize(a.source) }}</span></td>
+                    <td class="px-4 py-3 text-slate-700">{{ a.reason ?? '—' }}
+                      @if (a.cancel_reason) { <span class="block text-xs text-danger">{{ a.cancel_reason }}</span> }
+                    </td>
+                    <td class="px-4 py-3"><app-status-badge [status]="a.status" /></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="px-4 py-12 text-center text-muted">{{ apptsLoading() ? 'Loading appointments…' : 'No appointments.' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <ul class="divide-y divide-slate-100 md:hidden">
+            @for (a of appts()?.data ?? []; track a.id) {
+              <li class="flex items-center gap-3 px-4 py-3">
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="font-semibold tabular-nums">{{ a.appointment_date }}@if (a.start_time) { · {{ a.start_time }} }</span>
+                  <span class="text-xs text-muted">{{ humanize(a.type) }} · {{ a.doctor.name }}</span>
+                </span>
+                <app-status-badge [status]="a.status" />
+              </li>
+            } @empty {
+              <li class="px-4 py-10 text-center text-sm text-muted">{{ apptsLoading() ? 'Loading appointments…' : 'No appointments.' }}</li>
+            }
+          </ul>
+          <app-pagination [meta]="appts()?.meta" noun="appointments" (page)="loadAppts($event)" />
+        </section>
+      }
+
+      @case ('vitals') {
+        <div role="tabpanel" class="flex flex-col gap-4">
+          @if (sparks().length) {
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              @for (s of sparks(); track s.label) {
+                <section class="card flex flex-col gap-2 px-5 py-4">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <h2 class="text-[15px] font-semibold">{{ s.label }}</h2>
+                    <span class="text-xs text-muted">Last {{ vitals()?.length }} visits</span>
+                  </div>
+                  <span class="text-xl font-bold tabular-nums">{{ s.latest }} <span class="text-xs font-medium text-muted">{{ s.unit }}</span></span>
+                  <svg [attr.viewBox]="'0 0 ' + sparkW + ' ' + sparkH" class="h-14 w-full" preserveAspectRatio="none" role="img"
+                    [attr.aria-label]="s.label + ' trend across visits'">
+                    @for (l of s.lines; track $index) {
+                      <polyline [attr.points]="l.points" fill="none" [attr.stroke]="l.color" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                    }
+                    @for (d of s.dots; track $index) {
+                      <circle [attr.cx]="d.x" [attr.cy]="d.y" r="3" [attr.fill]="d.color" />
+                    }
+                  </svg>
+                </section>
+              }
+            </div>
+          }
+
+          <section class="card" [class.opacity-60]="vitalsLoading()">
+            <div class="relative overflow-x-auto">
+              <table class="w-full min-w-[640px] border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-left text-xs text-muted">
+                    <th class="px-4 py-3 font-semibold">Visit</th>
+                    <th class="px-4 py-3 font-semibold">BP (mmHg)</th>
+                    <th class="px-4 py-3 font-semibold">Pulse</th>
+                    <th class="px-4 py-3 font-semibold">Temp (°C)</th>
+                    <th class="px-4 py-3 font-semibold">SpO₂</th>
+                    <th class="px-4 py-3 font-semibold">Weight (kg)</th>
+                    <th class="px-4 py-3 font-semibold">BMI</th>
+                  </tr>
+                </thead>
+                <tbody class="tabular-nums">
+                  @for (v of vitalsRows(); track v.consultation_id) {
+                    <tr class="border-t border-slate-100">
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <a [routerLink]="['/consultations', v.consultation_id]" class="font-medium text-primary hover:text-primary-hover">{{ v.visit_date }}</a>
+                      </td>
+                      <td class="px-4 py-3" [class.font-semibold]="(v.bp_systolic ?? 0) >= 140" [class.text-danger]="(v.bp_systolic ?? 0) >= 140">
+                        {{ v.bp_systolic != null ? v.bp_systolic + '/' + v.bp_diastolic : '—' }}
+                      </td>
+                      <td class="px-4 py-3">{{ v.pulse_bpm ?? '—' }}</td>
+                      <td class="px-4 py-3" [class.text-danger]="(v.temperature_c ?? 0) >= 38">{{ v.temperature_c != null ? v.temperature_c.toFixed(1) : '—' }}</td>
+                      <td class="px-4 py-3" [class.text-danger]="v.spo2_percent != null && v.spo2_percent < 95">{{ v.spo2_percent != null ? v.spo2_percent + '%' : '—' }}</td>
+                      <td class="px-4 py-3">{{ v.weight_kg ?? '—' }}</td>
+                      <td class="px-4 py-3">{{ v.bmi ?? '—' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="px-4 py-12 text-center text-muted">{{ vitalsLoading() ? 'Loading vitals…' : 'No vitals recorded yet.' }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      }
+    }
+
+    <app-modal [open]="confirmDelete()" title="Delete patient?" (closed)="confirmDelete.set(false)">
+      <p class="text-sm">
+        <strong>{{ p.full_name }}</strong> ({{ p.patient_code }}) will be removed from the patient list.
+        Patients with consultations on record cannot be deleted.
+      </p>
+      <ng-container footer>
+        <button type="button" class="btn-outline" (click)="confirmDelete.set(false)">Cancel</button>
+        <button type="button" class="btn bg-danger text-white hover:bg-red-800" [disabled]="deleting()" (click)="remove()">
+          {{ deleting() ? 'Deleting…' : 'Delete patient' }}
+        </button>
+      </ng-container>
+    </app-modal>
+  }
+</div>

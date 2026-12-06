@@ -1,0 +1,57 @@
+<div class="card flex flex-col gap-3.5 p-5">
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="text-base font-semibold">Vitals</h2>
+    @if (editing()) {
+      <span class="text-xs text-muted">All fields optional</span>
+    } @else {
+      <span class="flex items-center gap-2">
+        @if (vitals()) { <span class="text-xs text-muted">{{ recordedBy() }}</span> }
+        @if (editable()) {
+          <button type="button" class="btn-ghost h-7 px-2 text-[13px] text-primary" (click)="startEdit()">{{ vitals() ? 'Edit' : 'Record' }}</button>
+        }
+      </span>
+    }
+  </div>
+
+  @if (editing()) {
+    <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-3" novalidate>
+      <div class="grid grid-cols-2 gap-2.5">
+        @for (f of fields; track f.key) {
+          <div>
+            <label class="label text-xs" [for]="'v-' + f.key">{{ f.label }}</label>
+            <span class="flex h-10 items-center gap-1.5 rounded-md border border-border bg-surface pr-2.5 focus-within:border-primary"
+              [class.border-danger]="!!err(f.key) || (form.controls[f.key].touched && form.controls[f.key].invalid)">
+              <input [id]="'v-' + f.key" type="number" inputmode="decimal" [step]="f.step" [min]="f.min" [max]="f.max" [formControlName]="f.key"
+                class="w-full min-w-0 flex-1 bg-transparent pl-2.5 text-[15px] font-semibold tabular-nums outline-none" />
+              <span class="text-xs text-muted">{{ f.unit }}</span>
+            </span>
+            <app-field-error [control]="form.controls[f.key]" [server]="err(f.key)" />
+          </div>
+        }
+        <div>
+          <span class="label text-xs">BMI</span>
+          <span class="flex h-10 items-center justify-between rounded-md bg-bg px-2.5">
+            <span class="text-[15px] font-semibold tabular-nums">{{ liveBmi() ?? '—' }}</span><span class="text-xs text-muted">computed</span>
+          </span>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-outline" (click)="editing.set(false)">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save vitals' }}</button>
+      </div>
+    </form>
+  } @else if (vitals()) {
+    <div class="grid grid-cols-2 gap-2.5">
+      @for (t of tiles(); track t.label) {
+        <div class="flex flex-col gap-0.5 rounded-md px-3 py-2.5" [class]="t.hi ? 'bg-[#FEF3F2]' : 'bg-bg'">
+          <span class="text-xs text-muted">{{ t.label }}</span>
+          <span class="text-lg font-semibold tabular-nums" [class.text-danger]="t.hi">
+            {{ t.value ?? '—' }} <span class="text-xs font-medium text-muted">{{ t.unit }}</span>
+          </span>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="rounded-md bg-bg px-3 py-4 text-center text-[13px] text-muted">No vitals recorded.</p>
+  }
+</div>

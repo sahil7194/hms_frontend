@@ -1,0 +1,139 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <app-page-header title="Medicines" subtitle="Clinic formulary used for prescription autocomplete. Edits don’t change past prescriptions.">
+    <button *appCan="'medicine.create'" type="button" class="btn-primary h-10" (click)="openNew()"><app-icon name="plus" />Add medicine</button>
+  </app-page-header>
+
+  <section class="card">
+    <div class="flex flex-wrap gap-2.5 border-b border-border px-4 py-3.5">
+      <label class="flex h-[38px] flex-[1_1_240px] items-center gap-2 rounded-md border border-border px-3 text-muted focus-within:border-primary">
+        <app-icon name="search" [size]="16" />
+        <input aria-label="Search medicines" placeholder="Search name or generic" class="flex-1 bg-transparent text-sm text-ink outline-none"
+          [value]="search()" (input)="onSearch($any($event.target).value)" />
+      </label>
+      <select aria-label="Form" class="input h-[38px] w-auto" [value]="form()" (change)="setFilter('form', $any($event.target).value)">
+        <option value="">All forms</option>
+        @for (fm of forms; track fm) { <option [value]="fm">{{ humanize(fm) }}</option> }
+      </select>
+      <select aria-label="Status" class="input h-[38px] w-auto" [value]="active()" (change)="setFilter('active', $any($event.target).value)">
+        <option value="true">Active</option>
+        <option value="false">Inactive</option>
+        <option value="">All</option>
+      </select>
+    </div>
+
+    <!-- Desktop table -->
+    <div class="hidden relative overflow-x-auto md:block">
+      <table class="w-full min-w-[820px] border-collapse text-sm">
+        <thead>
+          <tr class="bg-[#F9FAFB] text-left text-xs text-muted">
+            <th class="px-4 py-3 font-semibold">Medicine</th>
+            <th class="px-4 py-3 font-semibold">Form · strength</th>
+            <th class="px-4 py-3 font-semibold">Default dose</th>
+            <th class="px-4 py-3 font-semibold">Status</th>
+            <th class="px-4 py-3"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of rows(); track m.id) {
+            <tr class="border-t border-[#F2F4F7]" [class.bg-slate-50]="!m.is_active" [class.cursor-pointer]="canEdit()" (click)="openEdit(m)">
+              <td class="px-4 py-3">
+                <div class="font-semibold" [class.text-muted]="!m.is_active">{{ m.name }}</div>
+                <div class="text-xs text-muted">{{ m.generic_name || '—' }}</div>
+              </td>
+              <td class="px-4 py-3 text-slate-700">{{ humanize(m.form) }} · {{ m.strength || '—' }}</td>
+              <td class="px-4 py-3 text-slate-700">
+                {{ m.default_dosage || '—' }} · <strong class="tabular-nums">{{ m.default_frequency || '—' }}</strong> ·
+                {{ m.default_duration_days ? m.default_duration_days + ' days' : '—' }}
+              </td>
+              <td class="px-4 py-3"><app-status-badge [status]="m.is_active ? 'active' : 'inactive'" /></td>
+              <td class="px-4 py-3 text-right" (click)="$event.stopPropagation()">
+                @if (canEdit()) {
+                  <button type="button" class="btn-ghost h-8" (click)="openEdit(m)">Edit</button>
+                  <button type="button" [class]="m.is_active ? 'btn-danger h-8' : 'btn-outline h-8'" [disabled]="busyId() === m.id"
+                    (click)="toggleActive(m)">{{ m.is_active ? 'Deactivate' : 'Reactivate' }}</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="px-4 py-10 text-center text-muted">{{ loading() ? 'Loading…' : 'No medicines match these filters.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile cards -->
+    <ul class="flex flex-col md:hidden">
+      @for (m of rows(); track m.id) {
+        <li class="flex flex-col gap-1.5 border-t border-[#F2F4F7] px-4 py-3 first:border-t-0">
+          <div class="flex items-start gap-2">
+            <button type="button" class="flex flex-1 flex-col text-left" (click)="openEdit(m)">
+              <span class="font-semibold" [class.text-muted]="!m.is_active">{{ m.name }}</span>
+              <span class="text-xs text-muted">{{ m.generic_name || '—' }} · {{ humanize(m.form) }} · {{ m.strength || '—' }}</span>
+            </button>
+            <app-status-badge [status]="m.is_active ? 'active' : 'inactive'" />
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[13px] text-slate-700">
+            <span>{{ m.default_dosage || '—' }} · <strong>{{ m.default_frequency || '—' }}</strong> · {{ m.default_duration_days ?? '—' }} d</span>
+            @if (canEdit()) {
+              <button type="button" [class]="m.is_active ? 'btn-danger h-8' : 'btn-outline h-8'" [disabled]="busyId() === m.id"
+                (click)="toggleActive(m)">{{ m.is_active ? 'Deactivate' : 'Reactivate' }}</button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="px-4 py-10 text-center text-muted">{{ loading() ? 'Loading…' : 'No medicines match these filters.' }}</li>
+      }
+    </ul>
+
+    <app-pagination [meta]="meta()" noun="medicines" (page)="goTo($event)" />
+  </section>
+</div>
+
+<app-modal [open]="modalOpen()" [title]="editing() ? 'Edit medicine' : 'Add medicine'" (closed)="modalOpen.set(false)">
+  <form id="medicine-form" [formGroup]="f" (ngSubmit)="save()" class="flex flex-col gap-3.5" novalidate>
+    <div>
+      <label class="label" for="med-name">Name (unique)</label>
+      <input id="med-name" class="input h-10" formControlName="name" autocomplete="off" (input)="clearServer('name')" />
+      <app-field-error [control]="f.controls.name" [server]="serverErrors()['name']" />
+    </div>
+    <div>
+      <label class="label" for="med-generic">Generic name</label>
+      <input id="med-generic" class="input h-10" formControlName="generic_name" autocomplete="off" />
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="label" for="med-form">Form</label>
+        <select id="med-form" class="input h-10" formControlName="form">
+          @for (fm of forms; track fm) { <option [value]="fm">{{ humanize(fm) }}</option> }
+        </select>
+        <app-field-error [control]="f.controls.form" [server]="serverErrors()['form']" />
+      </div>
+      <div>
+        <label class="label" for="med-strength">Strength</label>
+        <input id="med-strength" class="input h-10" formControlName="strength" placeholder="650 mg" />
+      </div>
+    </div>
+    <div class="grid grid-cols-3 gap-3">
+      <div>
+        <label class="label" for="med-dose">Default dosage</label>
+        <input id="med-dose" class="input h-10" formControlName="default_dosage" placeholder="1 tab" />
+      </div>
+      <div>
+        <label class="label" for="med-freq">Frequency</label>
+        <input id="med-freq" class="input h-10" formControlName="default_frequency" placeholder="1-0-1" />
+      </div>
+      <div>
+        <label class="label" for="med-days">Days</label>
+        <input id="med-days" type="number" min="1" max="365" class="input h-10 tabular-nums" formControlName="default_duration_days" />
+        <app-field-error [control]="f.controls.default_duration_days" [server]="serverErrors()['default_duration_days']" />
+      </div>
+    </div>
+    @if (editing()) {
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" formControlName="is_active" class="size-4 accent-primary" />Active (shown in autocomplete)</label>
+    }
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn-outline" (click)="modalOpen.set(false)">Cancel</button>
+    <button type="submit" form="medicine-form" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Add medicine' }}</button>
+  </ng-container>
+</app-modal>

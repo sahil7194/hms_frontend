@@ -1,0 +1,247 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/platform/clinics" class="hover:text-ink">Clinics</a> / <span class="font-medium text-ink">{{ clinic()?.name ?? '…' }}</span>
+  </nav>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <a routerLink="/platform/clinics" class="font-semibold underline">Back to clinics</a>
+    </div>
+  }
+
+  @if (clinic(); as c) {
+    <header class="flex flex-wrap items-start gap-4">
+      <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-xl font-bold text-primary-ink">{{ c.name.charAt(0) }}</span>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl font-semibold">{{ c.name }}</h1>
+          <app-status-badge [status]="c.status" />
+        </div>
+        <p class="mt-0.5 text-sm text-muted">
+          <span class="font-mono">{{ c.slug }}</span> · {{ c.org_type === 'clinic' ? 'Clinic' : 'Small hospital' }} · {{ c.city }} · onboarded {{ stampDate(c.created_at) }}
+        </p>
+      </div>
+      @if (canUpdate) {
+        <div class="flex flex-wrap gap-2">
+          @if (c.status !== 'closed' && c.status !== 'provisioning') { <button type="button" class="btn-outline h-10" (click)="openEdit()">Edit profile</button> }
+          @if (c.status === 'active') { <button type="button" class="btn-outline h-10" (click)="statusTo.set('suspended')">Suspend</button> }
+          @if (c.status === 'suspended') { <button type="button" class="btn-outline h-10" (click)="statusTo.set('active')">Reactivate</button> }
+          @if (c.status === 'active' || c.status === 'suspended') { <button type="button" class="btn-outline h-10 text-danger" (click)="statusTo.set('closed')">Close clinic</button> }
+          @if (c.status === 'closed') { <button *appCan="'platform.clinic.delete'" type="button" class="btn-danger h-10" (click)="confirmDelete.set(true)">Delete clinic</button> }
+        </div>
+      }
+    </header>
+
+    @if (c.status === 'provisioning') {
+      <section class="card p-5" aria-live="polite">
+        <h2 class="text-base font-semibold">Provisioning</h2>
+        <ol class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          @for (s of steps; track s) {
+            @let st = stepState(s);
+            <li class="flex items-center gap-2 text-sm">
+              <span class="inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold"
+                [class]="st === 'done' ? 'bg-primary text-white' : st === 'fail' ? 'bg-danger text-white' : 'bg-border'">{{ st === 'done' ? '✓' : st === 'fail' ? '!' : '' }}</span>
+              <span [class]="st === 'todo' ? 'text-muted' : 'font-medium'">{{ stepLabels[s] }}</span>
+            </li>
+          }
+        </ol>
+        @if (c.provisioning?.failed_step; as f) {
+          <p class="mt-4 text-sm text-danger">Setup stopped at “{{ stepLabels[f] }}”.</p>
+          <button *appCan="'platform.clinic.create'" type="button" class="btn-primary mt-3" (click)="retry()" [disabled]="busy()">{{ busy() ? 'Retrying…' : 'Retry provisioning' }}</button>
+        } @else {
+          <p class="mt-4 text-sm text-muted">Setting up… this page updates by itself.</p>
+        }
+      </section>
+    }
+
+    <div role="tablist" class="flex gap-1 relative overflow-x-auto border-b border-border">
+      @for (t of tabs(); track t.id) {
+        <button role="tab" type="button" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)"
+          class="-mb-px border-b-2 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap"
+          [class]="tab() === t.id ? 'border-primary text-primary-ink' : 'border-transparent text-muted hover:text-ink'">{{ t.label }}</button>
+      }
+    </div>
+
+    @switch (tab()) {
+      @case ('overview') {
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="card p-4">
+            <p class="text-[13px] text-muted">Users</p>
+            <p class="text-[26px] font-bold tabular-nums">{{ c.stats.users }} <span class="text-base font-medium text-muted">/ {{ c.limits?.max_users ?? '∞' }}</span></p>
+          </div>
+          <div class="card p-4">
+            <p class="text-[13px] text-muted">Active doctors</p>
+            <p class="text-[26px] font-bold tabular-nums">{{ c.stats.doctors }} <span class="text-base font-medium text-muted">/ {{ c.limits?.max_doctors ?? '∞' }}</span></p>
+          </div>
+          <div class="card p-4">
+            <p class="text-[13px] text-muted">Patients</p>
+            <p class="text-[26px] font-bold tabular-nums">{{ c.stats.patients }}</p>
+          </div>
+        </div>
+
+        <div class="grid gap-5 lg:grid-cols-2">
+          <section class="card p-5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-semibold">Current subscription</h2>
+              @if (c.current_subscription; as cs) { <app-status-badge [status]="cs.status" /> }
+            </div>
+            @if (c.current_subscription; as cs) {
+              <p class="mt-3 text-lg font-semibold">{{ cs.plan.name }} @if (current(); as s) { <span class="font-normal text-muted">· {{ inr(s.price) }}</span> }</p>
+              <p class="mt-1 text-sm text-muted tabular-nums">
+                {{ cs.valid_from }} → {{ cs.valid_till }}
+                @if (cs.status === 'active' || cs.status === 'trial') {
+                  · <span [class]="daysUntil(cs.valid_till) <= 30 ? 'font-semibold text-danger' : ''">{{ leftLabel(cs.valid_till) }}</span>
+                }
+                @if (current(); as s) { · auto-renew {{ s.auto_renew ? 'on' : 'off' }} }
+              </p>
+            } @else {
+              <p class="mt-3 text-sm text-muted">No plan yet.</p>
+            }
+            @if (canSubs && c.status !== 'closed' && c.status !== 'provisioning') {
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" class="btn-primary" (click)="renewOpen.set(true)">{{ c.current_subscription ? 'Renew / change plan' : 'Assign plan' }}</button>
+                @if (current(); as s) {
+                  @if (s.status === 'active' || s.status === 'trial') {
+                    <button type="button" class="btn-outline" (click)="extendSub.set(s)">Extend</button>
+                    <button type="button" class="btn-outline text-danger" (click)="confirmCancel.set(s)">Cancel</button>
+                  }
+                }
+              </div>
+            }
+          </section>
+
+          <section class="card p-5">
+            <h2 class="text-base font-semibold">Profile</h2>
+            <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+              <dt class="text-muted">Email</dt><dd class="break-all">{{ c.email }}</dd>
+              <dt class="text-muted">Phone</dt><dd>{{ prettyPhone(c.phone_number) }}</dd>
+              <dt class="text-muted">Address</dt><dd>{{ c.address }}, {{ c.city }}, {{ c.state }} {{ c.pin_code }}</dd>
+              <dt class="text-muted">GSTIN</dt><dd class="font-mono">{{ c.gstin ?? '—' }}</dd>
+              <dt class="text-muted">Timezone</dt><dd>{{ c.timezone }}</dd>
+              <dt class="text-muted">Clinic admin</dt><dd>@if (c.admin; as a) { {{ a.name }} · {{ a.email }} } @else { — }</dd>
+            </dl>
+          </section>
+        </div>
+
+        @if (c.status_history.length) {
+          <section class="card p-5">
+            <h2 class="text-base font-semibold">Status history</h2>
+            <ul class="mt-3 flex flex-col gap-3">
+              @for (h of c.status_history; track $index) {
+                <li class="flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <app-status-badge [status]="h.to" />
+                  <span class="text-muted">{{ stamp(h.at) }} · {{ h.by }}</span>
+                  @if (h.reason) { <span class="w-full text-ink sm:w-auto">– {{ h.reason }}</span> }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+
+      @case ('subscriptions') {
+        <section class="card relative overflow-x-auto">
+          <table class="w-full min-w-[720px] text-sm">
+            <thead><tr class="bg-slate-50 text-left text-xs text-muted">
+              <th class="px-4 py-3 font-semibold">Plan</th><th class="px-4 py-3 font-semibold">Period</th><th class="px-4 py-3 text-right font-semibold">Price</th>
+              <th class="px-4 py-3 font-semibold">Limits</th><th class="px-4 py-3 font-semibold">Auto-renew</th><th class="px-4 py-3 font-semibold">Status</th>
+            </tr></thead>
+            <tbody>
+              @for (s of subs() ?? []; track s.id) {
+                <tr class="border-t border-slate-100" [class]="s.is_current ? 'bg-[#F0FAF8]' : ''">
+                  <td class="px-4 py-3 font-semibold">{{ s.plan.name }} @if (s.is_current) { <span class="ml-1 text-xs font-medium text-primary-ink">Current</span> }</td>
+                  <td class="px-4 py-3 tabular-nums">{{ s.valid_from }} → {{ s.valid_till }}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{{ inr(s.price) }}</td>
+                  <td class="px-4 py-3 text-muted">{{ s.max_doctors ?? '∞' }} doctors · {{ s.max_users ?? '∞' }} users</td>
+                  <td class="px-4 py-3">
+                    @if (s.status === 'active' || s.status === 'trial') {
+                      <button type="button" role="switch" [attr.aria-checked]="s.auto_renew" [attr.aria-label]="'Auto-renew ' + s.plan.name" (click)="toggleAutoRenew(s)"
+                        class="relative inline-flex h-5 w-9 items-center rounded-full transition" [class]="s.auto_renew ? 'bg-primary' : 'bg-slate-300'">
+                        <span class="inline-block size-4 rounded-full bg-white shadow transition" [class]="s.auto_renew ? 'translate-x-[18px]' : 'translate-x-0.5'"></span>
+                      </button>
+                    } @else { <span class="text-muted">{{ s.auto_renew ? 'On' : 'Off' }}</span> }
+                  </td>
+                  <td class="px-4 py-3"><app-status-badge [status]="s.status" /></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="px-4 py-10 text-center text-muted">{{ subs() ? 'No subscriptions yet.' : 'Loading…' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @case ('invoices') {
+        <section class="card relative overflow-x-auto">
+          <table class="w-full min-w-[720px] text-sm">
+            <thead><tr class="bg-slate-50 text-left text-xs text-muted">
+              <th class="px-4 py-3 font-semibold">Invoice</th><th class="px-4 py-3 font-semibold">Issued</th><th class="px-4 py-3 font-semibold">Due</th>
+              <th class="px-4 py-3 text-right font-semibold">Total</th><th class="px-4 py-3 text-right font-semibold">Balance</th><th class="px-4 py-3 font-semibold">Status</th>
+            </tr></thead>
+            <tbody>
+              @for (i of invoices() ?? []; track i.id) {
+                <tr class="border-t border-slate-100">
+                  <td class="px-4 py-3"><a [routerLink]="['/platform/invoices', i.id]" class="font-mono font-semibold text-primary hover:text-primary-hover">{{ i.invoice_number }}</a></td>
+                  <td class="px-4 py-3 tabular-nums">{{ i.issued_at ? stampDate(i.issued_at) : '—' }}</td>
+                  <td class="px-4 py-3 tabular-nums" [class.font-semibold]="overdue(i)" [class.text-danger]="overdue(i)">{{ i.due_date ?? '—' }}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{{ inr(i.total_amount) }}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{{ inr(i.balance) }}</td>
+                  <td class="px-4 py-3"><app-status-badge [status]="i.status" /></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="px-4 py-10 text-center text-muted">{{ invoices() ? 'No invoices yet.' : 'Loading…' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @case ('staff') {
+        <section class="card">
+          <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <p class="text-sm text-muted">Staff sign in to the clinic app. Manage roles from the clinic’s own Users page.</p>
+            <a [routerLink]="['/platform/users']" [queryParams]="{ clinic_id: c.id }" class="text-sm font-semibold text-primary whitespace-nowrap hover:text-primary-hover">Open in Platform users</a>
+          </div>
+          <ul class="divide-y divide-slate-100">
+            @for (u of staff() ?? []; track u.id) {
+              <li class="flex flex-wrap items-center gap-3 px-4 py-3">
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold">{{ u.name }}</p>
+                  <p class="text-[13px] text-muted">{{ u.email }} · {{ roleNames(u) }}</p>
+                </div>
+                <span class="text-[13px] text-muted">Last login {{ stamp(u.last_login_at) }}</span>
+                <app-status-badge [status]="u.is_active ? 'active' : 'inactive'" />
+              </li>
+            } @empty {
+              <li class="px-4 py-10 text-center text-muted">{{ staff() ? 'No staff yet.' : 'Loading…' }}</li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    <!-- dialogs -->
+    <app-modal [open]="editOpen()" title="Edit clinic profile" subtitle="Slug and status can’t be changed here" [wide]="true" (closed)="editOpen.set(false)">
+      <app-clinic-fields [group]="editForm" [errors]="editErrors()" />
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" class="btn-outline" (click)="editOpen.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" (click)="saveEdit()" [disabled]="editSaving()">{{ editSaving() ? 'Saving…' : 'Save profile' }}</button>
+      </div>
+    </app-modal>
+
+    @if (statusTo(); as to) {
+      @let t = statusText();
+      <app-confirm-dialog [open]="true" [title]="t.title" [message]="t.message" [confirmLabel]="t.label" [danger]="to !== 'active'" [askReason]="to !== 'active'"
+        reasonPlaceholder="e.g. invoice overdue" [busy]="statusBusy()" (confirmed)="setStatus($event)" (closed)="statusTo.set(null)" />
+    }
+    <app-confirm-dialog [open]="confirmDelete()" [title]="'Delete ' + c.name + '?'" confirmLabel="Delete clinic" [danger]="true" [busy]="busy()"
+      message="The clinic disappears from the platform. Its schema and data are kept, not dropped." (confirmed)="doDelete()" (closed)="confirmDelete.set(false)" />
+    <app-confirm-dialog [open]="!!confirmCancel()" title="Cancel this subscription?" confirmLabel="Cancel subscription" cancelLabel="Keep it" [danger]="true" [busy]="busy()"
+      message="The clinic loses its plan straight away and staff get “Your plan has expired” until a new plan is assigned." (confirmed)="cancelSub()" (closed)="confirmCancel.set(null)" />
+    <app-subscription-dialog [open]="renewOpen()" [plans]="plans()" [clinic]="{ id: c.id, name: c.name }" [current]="current()" (saved)="onRenewed()" (closed)="renewOpen.set(false)" />
+    <app-extend-dialog [sub]="extendSub()" (saved)="onExtended()" (closed)="extendSub.set(null)" />
+  } @else if (!error()) {
+    <p class="text-sm text-muted">Loading…</p>
+  }
+</div>

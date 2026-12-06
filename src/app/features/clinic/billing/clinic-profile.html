@@ -1,0 +1,90 @@
+<section class="card" aria-labelledby="profile-title">
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+    <h2 id="profile-title" class="text-base font-semibold">Clinic profile</h2>
+    @if (!canEdit) { <span class="flex items-center gap-1.5 text-xs text-muted"><app-icon name="lock" [size]="14" />Read-only · ask a clinic admin to change it</span> }
+  </div>
+
+  @if (error(); as msg) {
+    <div role="alert" class="m-5 flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  } @else if (!clinic()) {
+    <p class="px-5 py-10 text-center text-sm text-muted">Loading profile…</p>
+  } @else {
+    <div class="flex flex-col gap-5 p-5 lg:flex-row lg:items-start">
+      @if (canEdit) {
+        <form class="grid min-w-0 flex-1 gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="sm:col-span-2">
+            <label class="label" for="cp-name">Clinic name</label>
+            <input id="cp-name" class="input h-10" formControlName="name" />
+            <app-field-error [control]="form.controls.name" [server]="serverErrors()['name']" />
+          </div>
+          <div>
+            <label class="label" for="cp-email">Email</label>
+            <input id="cp-email" type="email" class="input h-10" formControlName="email" />
+            <app-field-error [control]="form.controls.email" [server]="serverErrors()['email']" />
+          </div>
+          <div>
+            <label class="label" for="cp-phone">Phone</label>
+            <input id="cp-phone" type="tel" class="input h-10" formControlName="phone_number" placeholder="+919812345678" />
+            <app-field-error [control]="form.controls.phone_number" [server]="serverErrors()['phone_number']" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="label" for="cp-address">Address</label>
+            <input id="cp-address" class="input h-10" formControlName="address" />
+            <app-field-error [control]="form.controls.address" [server]="serverErrors()['address']" />
+          </div>
+          <div>
+            <label class="label" for="cp-city">City</label>
+            <input id="cp-city" class="input h-10" formControlName="city" />
+            <app-field-error [control]="form.controls.city" [server]="serverErrors()['city']" />
+          </div>
+          <div>
+            <label class="label" for="cp-state">State</label>
+            <input id="cp-state" class="input h-10" formControlName="state" />
+            <app-field-error [control]="form.controls.state" [server]="serverErrors()['state']" />
+          </div>
+          <div>
+            <label class="label" for="cp-pin">PIN code</label>
+            <input id="cp-pin" inputmode="numeric" maxlength="6" class="input h-10 tabular-nums" formControlName="pin_code" />
+            <app-field-error [control]="form.controls.pin_code" [server]="serverErrors()['pin_code']" />
+          </div>
+          <div>
+            <label class="label" for="cp-gstin">GSTIN <span class="font-normal text-muted">optional</span></label>
+            <input id="cp-gstin" class="input h-10 font-mono uppercase" maxlength="15" formControlName="gstin" placeholder="27ABCDE1234F1Z5" />
+            <app-field-error [control]="form.controls.gstin" [server]="serverErrors()['gstin']" />
+          </div>
+          <div>
+            <label class="label" for="cp-tz">Timezone</label>
+            <select id="cp-tz" class="input h-10" formControlName="timezone">
+              @for (tz of timezones; track tz) { <option [value]="tz">{{ tz }}</option> }
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 border-t border-slate-100 pt-4 sm:col-span-2">
+            <button type="button" class="btn-outline h-10" [disabled]="form.pristine || saving()" (click)="discard()">Discard</button>
+            <button type="submit" class="btn-primary h-10" [disabled]="form.pristine || saving()">{{ saving() ? 'Saving…' : 'Save profile' }}</button>
+          </div>
+        </form>
+      } @else {
+        @let c = clinic()!;
+        <dl class="grid min-w-0 flex-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+          <div class="sm:col-span-2"><dt class="text-xs text-muted">Clinic name</dt><dd class="mt-0.5 font-medium">{{ c.name }}</dd></div>
+          <div><dt class="text-xs text-muted">Email</dt><dd class="mt-0.5 font-medium">{{ c.email }}</dd></div>
+          <div><dt class="text-xs text-muted">Phone</dt><dd class="mt-0.5 font-medium tabular-nums">{{ prettyPhone(c.phone_number) }}</dd></div>
+          <div class="sm:col-span-2"><dt class="text-xs text-muted">Address</dt><dd class="mt-0.5 font-medium">{{ c.address }}, {{ c.city }}, {{ c.state }} {{ c.pin_code }}</dd></div>
+          <div><dt class="text-xs text-muted">GSTIN</dt><dd class="mt-0.5 font-mono font-medium">{{ c.gstin ?? '—' }}</dd></div>
+          <div><dt class="text-xs text-muted">Timezone</dt><dd class="mt-0.5 font-medium">{{ c.timezone }}</dd></div>
+        </dl>
+      }
+
+      <aside class="flex flex-col gap-1 rounded-md border border-border p-4 text-sm lg:w-72 lg:shrink-0">
+        <h3 class="mb-1 font-semibold">Managed by the platform</h3>
+        <div class="flex justify-between border-b border-slate-100 py-2"><span class="text-muted">Slug</span><span class="font-mono font-medium">{{ clinic()!.slug }}</span></div>
+        <div class="flex justify-between border-b border-slate-100 py-2"><span class="text-muted">Type</span><span class="font-medium">{{ humanize(clinic()!.org_type) }}</span></div>
+        <div class="flex items-center justify-between py-2"><span class="text-muted">Status</span><app-status-badge [status]="clinic()!.status" /></div>
+        <p class="mt-1 text-[13px] leading-relaxed text-muted">Contact support to change these.</p>
+      </aside>
+    </div>
+  }
+</section>

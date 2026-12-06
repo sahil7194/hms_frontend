@@ -1,0 +1,94 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7 print:p-0">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted print:hidden">
+    <a routerLink="/billing" class="text-primary hover:text-primary-hover">Subscription &amp; billing</a> / <span class="font-medium text-ink">{{ invoice()?.invoice_number ?? 'Invoice' }}</span>
+  </nav>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="retry()">Retry</button>
+    </div>
+  } @else if (invoice(); as i) {
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="flex flex-[1_1_300px] flex-wrap items-center gap-2.5 font-mono text-xl font-semibold md:text-2xl">
+        {{ i.invoice_number }} <app-status-badge [status]="i.status" />
+      </h1>
+      <div class="flex gap-2 print:hidden">
+        <button type="button" class="btn-outline h-10" (click)="printNow()">Print</button>
+        <button type="button" class="btn-outline h-10" [disabled]="downloading()" (click)="download()">{{ downloading() ? 'Preparing…' : 'Download PDF' }}</button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-start gap-5">
+      <article class="card flex min-w-0 flex-[999_1_520px] flex-col gap-6 p-5 md:p-8 print:border-0">
+        <div class="flex flex-wrap justify-between gap-5">
+          <div class="flex flex-col gap-1">
+            <span class="text-xs font-semibold tracking-[0.06em] text-muted uppercase">Billed to</span>
+            <span class="text-base font-semibold">{{ i.billing_name }}</span>
+            @if (i.billing_gstin) { <span class="text-sm text-muted">GSTIN {{ i.billing_gstin }}</span> }
+            @if (clinic(); as c) { <span class="text-sm text-muted">{{ c.address }}, {{ c.city }} {{ c.pin_code }}</span> }
+          </div>
+          <dl class="grid grid-cols-[auto_auto] content-start gap-x-5 gap-y-1 text-sm">
+            <dt class="text-muted">Issued</dt><dd class="font-medium tabular-nums">{{ i.issued_at ? isoDate(i.issued_at) + ', ' + i.issued_at.slice(11, 16) : '—' }}</dd>
+            <dt class="text-muted">Due</dt><dd class="font-medium tabular-nums">{{ i.due_date ?? '—' }}</dd>
+            @if (i.paid_at) { <dt class="text-muted">Paid</dt><dd class="font-medium tabular-nums">{{ isoDate(i.paid_at) }}</dd> }
+            @if (i.clinic_subscription_id) { <dt class="text-muted">Subscription</dt><dd class="font-medium">#{{ i.clinic_subscription_id }}</dd> }
+          </dl>
+        </div>
+
+        <table class="w-full border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-border text-left text-xs text-muted">
+              <th class="py-2.5 font-semibold">Description</th>
+              <th class="py-2.5 text-right font-semibold">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lines(); track $index) {
+              <tr class="border-b border-slate-100">
+                <td class="py-3.5 pr-4">{{ l.description }}@if (l.detail) { <div class="text-xs text-muted">{{ l.detail }}</div> }</td>
+                <td class="py-3.5 text-right align-top tabular-nums">{{ inr(l.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <div class="grid w-full max-w-80 grid-cols-[1fr_auto] gap-2 self-end text-sm tabular-nums">
+          <span class="text-muted">Subtotal</span><span class="text-right">{{ inr(i.subtotal) }}</span>
+          <span class="text-muted">GST {{ gstRate() }}%</span><span class="text-right">{{ inr(i.tax_amount) }}</span>
+          <span class="border-t border-border pt-2 font-bold">Total</span><span class="border-t border-border pt-2 text-right font-bold">{{ inr(i.total_amount) }}</span>
+          @if (i.amount_paid) { <span class="text-green-800">Paid</span><span class="text-right text-green-800">− {{ inr(i.amount_paid) }}</span> }
+          @if (i.status !== 'void') {
+            <span class="text-base font-bold">Balance due</span>
+            <span class="text-right text-base font-bold" [class.text-warning]="i.balance > 0">{{ inr(i.balance) }}</span>
+          } @else {
+            <span class="col-span-2 rounded-md bg-slate-100 px-3 py-2 text-center text-[13px] text-slate-600">This invoice was voided and is not payable.</span>
+          }
+        </div>
+      </article>
+
+      <aside class="card flex flex-[1_1_320px] flex-col gap-3 p-5 print:hidden">
+        <h2 class="text-base font-semibold">Payments</h2>
+        @for (p of i.payments; track p.id) {
+          <div class="flex flex-col gap-1.5 rounded-[10px] border border-border p-3">
+            <div class="flex items-center justify-between">
+              <span class="text-base font-bold tabular-nums">{{ inr(p.amount) }}</span>
+              <app-status-badge [status]="p.payment_status" />
+            </div>
+            <span class="text-[13px] text-muted">
+              {{ humanize(p.payment_mode) }} · {{ p.gateway === 'manual' ? 'manual' : humanize(p.gateway) }}@if (p.gateway_ref) { · <span class="font-mono">{{ p.gateway_ref }}</span> }
+              · {{ isoDate(p.paid_at ?? p.created_at) }} {{ (p.paid_at ?? p.created_at).slice(11, 16) }}
+            </span>
+          </div>
+        } @empty {
+          <p class="text-sm text-muted">No payments recorded.</p>
+        }
+        @if (i.balance > 0 && i.status !== 'void') {
+          <p class="rounded-md bg-bg px-3 py-2.5 text-[13px] text-slate-700">To pay the balance of <strong class="tabular-nums">{{ inr(i.balance) }}</strong>, contact platform support. Online payment isn't available in the app yet.</p>
+        }
+      </aside>
+    </div>
+  } @else {
+    <p class="py-16 text-center text-sm text-muted">Loading invoice…</p>
+  }
+</div>

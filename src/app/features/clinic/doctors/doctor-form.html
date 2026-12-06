@@ -1,0 +1,92 @@
+<app-modal [open]="open()" [title]="doctor() ? 'Edit doctor' : 'Add doctor'" [subtitle]="doctor() ? doctor()!.name : 'Profile, fees and follow-up window'" [wide]="true" (closed)="close()">
+  <form id="doctor-form" [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-5">
+    @if (banner(); as b) {
+      <div role="alert" class="flex gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+        <app-icon name="alert" class="mt-0.5" />
+        <span class="flex flex-col gap-0.5"><span class="font-semibold">{{ b.title }}</span><span>{{ b.text }}</span></span>
+      </div>
+    }
+
+    <fieldset class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <legend class="mb-3 text-[13px] font-semibold tracking-[0.04em] text-muted uppercase">Profile</legend>
+      <div class="sm:col-span-2">
+        <label class="label" for="df-name">Full name</label>
+        <input id="df-name" class="input h-10" formControlName="name" placeholder="Dr. Anil Mehta" autocomplete="off" />
+        <app-field-error [control]="form.controls.name" [server]="serverErrors()['name']" />
+      </div>
+      <div>
+        <label class="label" for="df-spec">Specialization</label>
+        <input id="df-spec" class="input h-10" formControlName="specialization" placeholder="General Physician" />
+        <app-field-error [control]="form.controls.specialization" [server]="serverErrors()['specialization']" />
+      </div>
+      <div>
+        <label class="label" for="df-qual">Qualification</label>
+        <input id="df-qual" class="input h-10" formControlName="qualification" placeholder="MBBS, MD" />
+        <app-field-error [control]="form.controls.qualification" [server]="serverErrors()['qualification']" />
+      </div>
+      <div>
+        <label class="label" for="df-reg">Registration no.</label>
+        <input id="df-reg" class="input h-10" formControlName="registration_number" placeholder="MMC-123456" />
+        <app-field-error [control]="form.controls.registration_number" [server]="serverErrors()['registration_number']" />
+      </div>
+      <div>
+        <label class="label" for="df-phone">Phone</label>
+        <input id="df-phone" class="input h-10" type="tel" formControlName="phone_number" placeholder="+919812345678" inputmode="tel" />
+        <app-field-error [control]="form.controls.phone_number" [server]="serverErrors()['phone_number']" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="label" for="df-email">Email <span class="font-normal text-muted">(optional)</span></label>
+        <input id="df-email" class="input h-10" type="email" formControlName="email" placeholder="doctor@clinic.in" />
+        <app-field-error [control]="form.controls.email" [server]="serverErrors()['email']" />
+      </div>
+    </fieldset>
+
+    <fieldset class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <legend class="mb-3 text-[13px] font-semibold tracking-[0.04em] text-muted uppercase">Fees</legend>
+      <div>
+        <label class="label" for="df-fee">Consultation fee (₹)</label>
+        <input id="df-fee" class="input h-10 tabular-nums" type="number" min="0" step="0.01" inputmode="decimal" formControlName="consultation_fee" placeholder="500.00" />
+        <app-field-error [control]="form.controls.consultation_fee" [server]="serverErrors()['consultation_fee']" />
+      </div>
+      <div>
+        <label class="label" for="df-fu">Follow-up fee (₹)</label>
+        <input id="df-fu" class="input h-10 tabular-nums" type="number" min="0" step="0.01" inputmode="decimal" formControlName="follow_up_fee" placeholder="200.00" />
+        <app-field-error [control]="form.controls.follow_up_fee" [server]="serverErrors()['follow_up_fee']" />
+      </div>
+      <div>
+        <label class="label" for="df-days">Follow-up within (days)</label>
+        <input id="df-days" class="input h-10 tabular-nums" type="number" min="0" max="365" step="1" inputmode="numeric" formControlName="follow_up_days" />
+        <app-field-error [control]="form.controls.follow_up_days" [server]="serverErrors()['follow_up_days']" />
+      </div>
+    </fieldset>
+
+    <fieldset class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <legend class="mb-3 text-[13px] font-semibold tracking-[0.04em] text-muted uppercase">Access</legend>
+      <div>
+        <label class="label" for="df-user">Linked login</label>
+        <select id="df-user" class="input h-10" formControlName="user_id">
+          <option [ngValue]="null">Not linked</option>
+          @for (u of logins(); track u.id) {
+            <option [ngValue]="u.id">{{ u.name }} · {{ u.email }}</option>
+          }
+        </select>
+        <p class="mt-1.5 text-xs text-muted">Lets this doctor sign in and see their own queue.</p>
+        <app-field-error [server]="serverErrors()['user_id']" />
+      </div>
+      <label class="flex items-center justify-between gap-3 self-start rounded-[10px] border border-border p-3.5">
+        <span class="flex flex-col gap-0.5">
+          <span class="text-sm font-semibold">Active</span>
+          <span class="text-[13px] text-muted">Inactive doctors can't take bookings</span>
+        </span>
+        <input type="checkbox" class="size-5 accent-primary" formControlName="is_active" />
+      </label>
+    </fieldset>
+  </form>
+
+  <ng-container footer>
+    <button type="button" class="btn-outline h-10" (click)="close()">Cancel</button>
+    <button type="submit" form="doctor-form" class="btn-primary h-10" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : doctor() ? 'Save changes' : 'Add doctor' }}
+    </button>
+  </ng-container>
+</app-modal>

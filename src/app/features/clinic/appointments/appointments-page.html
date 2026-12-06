@@ -1,0 +1,192 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <!-- Title + day navigation -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="text-2xl font-semibold tracking-[-0.01em]">Appointments</h1>
+      <div class="flex items-center gap-1">
+        <button type="button" class="btn-outline size-9 p-0" aria-label="Previous day" (click)="shift(-1)">
+          <app-icon name="chevronRight" [size]="16" class="rotate-180" />
+        </button>
+        <label class="relative">
+          <span class="sr-only">Date</span>
+          <input type="date" class="input h-9 w-auto font-semibold" [value]="dateInput()" (change)="onDateInput($any($event.target).value)" />
+        </label>
+        <button type="button" class="btn-outline size-9 p-0" aria-label="Next day" (click)="shift(1)">
+          <app-icon name="chevronRight" [size]="16" />
+        </button>
+        @if (!isToday()) {
+          <button type="button" class="btn-ghost h-9" (click)="goTo(todayDmy())">Today</button>
+        }
+      </div>
+    </div>
+    <a *appCan="'appointment.create'" routerLink="/appointments/book" [queryParams]="{ date: day() }" class="btn-primary h-10">
+      <app-icon name="plus" />Book appointment
+    </a>
+  </div>
+
+  <p class="-mt-2 text-sm text-muted">
+    {{ dayLabel() }} · {{ rows().length }} {{ rows().length === 1 ? 'appointment' : 'appointments' }}
+    @for (s of statuses; track s) {
+      @if (counts()[s]) { · {{ counts()[s] }} {{ humanize(s).toLowerCase() }} }
+    }
+  </p>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="card">
+    <!-- Filters -->
+    <div class="flex flex-wrap gap-2.5 border-b border-border px-4 py-3.5">
+      <select aria-label="Doctor" class="input h-[38px] w-auto font-medium" [ngModel]="doctorId()" (ngModelChange)="doctorId.set($event)">
+        <option [ngValue]="null">All doctors</option>
+        @for (d of doctors(); track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }
+      </select>
+      <select aria-label="Status" class="input h-[38px] w-auto font-medium" [ngModel]="status()" (ngModelChange)="status.set($event)">
+        <option value="">All statuses</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+      </select>
+      <select aria-label="Source" class="input h-[38px] w-auto font-medium" [ngModel]="source()" (ngModelChange)="source.set($event)">
+        <option value="">All sources</option>
+        @for (s of sources; track s) { <option [value]="s">{{ humanize(s) }}</option> }
+      </select>
+    </div>
+
+    <!-- Desktop table -->
+    <div class="hidden relative overflow-x-auto md:block">
+      <table class="w-full min-w-[880px] border-collapse text-sm">
+        <thead>
+          <tr class="bg-slate-50 text-left text-xs text-muted">
+            <th class="px-4 py-3 font-semibold">Time</th>
+            <th class="px-4 py-3 font-semibold">Patient</th>
+            <th class="px-4 py-3 font-semibold">Doctor</th>
+            <th class="px-4 py-3 font-semibold">Type</th>
+            <th class="px-4 py-3 font-semibold">Source</th>
+            <th class="px-4 py-3 font-semibold">Status</th>
+            <th class="px-4 py-3 text-right font-semibold">Actions</th>
+          </tr>
+        </thead>
+        <tbody [class.opacity-60]="loading() && rows().length > 0">
+          @for (g of groups(); track g.key) {
+            <tr class="border-t border-border bg-bg">
+              <th colspan="7" scope="rowgroup" class="px-4 py-1.5 text-left text-xs font-semibold tracking-[0.04em] text-muted uppercase">{{ g.label }}</th>
+            </tr>
+            @for (a of g.rows; track a.id) {
+              <tr class="border-t border-slate-100" [class.opacity-60]="a.status === 'cancelled' || a.status === 'no_show'">
+                <td class="px-4 py-3 font-semibold whitespace-nowrap tabular-nums">{{ timeRange(a) }}</td>
+                <td class="px-4 py-3">
+                  <div class="font-semibold">{{ a.patient.full_name }}</div>
+                  <div class="text-[13px] text-muted">{{ a.patient.patient_code }} · {{ phone(a.patient.phone_number) }}</div>
+                </td>
+                <td class="px-4 py-3 text-slate-700">{{ a.doctor.name }}</td>
+                <td class="px-4 py-3 text-slate-700">{{ humanize(a.type) }}</td>
+                <td class="px-4 py-3 text-slate-700">{{ humanize(a.source) }}</td>
+                <td class="px-4 py-3">
+                  <div class="flex flex-col items-start gap-1">
+                    <app-status-badge [status]="a.status" />
+                    @if (a.queue_token; as t) {
+                      <span class="text-xs text-muted">Token #{{ t.token_number }} · {{ humanize(t.status) }}</span>
+                    }
+                    @if (a.status === 'cancelled' && a.cancel_reason) {
+                      <span class="text-xs text-muted">{{ a.cancel_reason }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="relative px-4 py-3 text-right whitespace-nowrap">
+                  @let acts = actionsFor(a);
+                  @if (acts[0]; as first) {
+                    <button type="button" class="btn-outline h-8 px-2.5 text-[13px]" [disabled]="busyId() !== null"
+                      [class.text-danger]="first === 'cancel'" (click)="run(a, first)">
+                      {{ busyId() === a.id ? '…' : actionLabel[first] }}
+                    </button>
+                  }
+                  @if (acts.length > 1) {
+                    <button type="button" class="btn-ghost size-8 p-0 align-middle" [attr.aria-label]="'More actions for ' + a.patient.full_name"
+                      [attr.aria-expanded]="menuFor() === a.id" (click)="toggleMenu(a.id)">
+                      <app-icon name="more" />
+                    </button>
+                    @if (menuFor() === a.id) {
+                      <div role="menu" class="absolute top-full right-4 z-10 -mt-1 w-44 rounded-md border border-border bg-surface p-1 text-left shadow-lg">
+                        @for (act of acts.slice(1); track act) {
+                          <button role="menuitem" type="button" (click)="run(a, act)"
+                            class="block w-full rounded px-2.5 py-2 text-left text-[13px] hover:bg-bg" [class.text-danger]="act === 'cancel'">
+                            {{ actionLabel[act] }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="7" class="px-4 py-12 text-center text-muted">
+                {{ loading() ? 'Loading appointments…' : 'No appointments for this day.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile cards -->
+    <div class="md:hidden">
+      @for (g of groups(); track g.key) {
+        <p class="border-t border-border bg-bg px-4 py-1.5 text-xs font-semibold tracking-[0.04em] text-muted uppercase first:border-t-0">{{ g.label }}</p>
+        <ul class="divide-y divide-slate-100">
+          @for (a of g.rows; track a.id) {
+            <li class="flex flex-col gap-2 px-4 py-3" [class.opacity-60]="a.status === 'cancelled' || a.status === 'no_show'">
+              <div class="flex items-start gap-3">
+                <span class="w-12 shrink-0 pt-0.5 text-sm font-semibold tabular-nums">{{ a.start_time ?? '—' }}</span>
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="truncate font-semibold">{{ a.patient.full_name }}</span>
+                  <span class="truncate text-xs text-muted">{{ a.patient.patient_code }} · {{ phone(a.patient.phone_number) }}</span>
+                  <span class="truncate text-xs text-muted">{{ a.doctor.name }} · {{ humanize(a.type) }} · {{ humanize(a.source) }}</span>
+                </span>
+                <span class="flex flex-col items-end gap-1">
+                  <app-status-badge [status]="a.status" />
+                  @if (a.queue_token; as t) { <span class="text-xs text-muted">#{{ t.token_number }} · {{ humanize(t.status) }}</span> }
+                </span>
+              </div>
+              @let macts = actionsFor(a);
+              @if (macts.length) {
+                <div class="flex flex-wrap gap-2 pl-15">
+                  @for (act of macts; track act) {
+                    <button type="button" class="h-8 px-2.5 text-[13px]" [disabled]="busyId() !== null"
+                      [class]="act === 'check_in' ? 'btn-primary' : act === 'cancel' ? 'btn-danger' : 'btn-outline'" (click)="run(a, act)">
+                      {{ busyId() === a.id && act !== 'reschedule' && act !== 'cancel' ? '…' : actionLabel[act] }}
+                    </button>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @empty {
+        <p class="px-4 py-12 text-center text-muted">{{ loading() ? 'Loading appointments…' : 'No appointments for this day.' }}</p>
+      }
+    </div>
+  </div>
+</div>
+
+<app-modal [open]="!!cancelling()" title="Cancel appointment?" (closed)="cancelling.set(null)">
+  @if (cancelling(); as a) {
+    <p class="mb-4 text-sm text-muted">
+      {{ a.patient.full_name }} · {{ a.appointment_date }} {{ a.start_time ?? '' }} · {{ a.doctor.name }}. A waiting queue token is cancelled too.
+    </p>
+    <label class="label" for="cancel-reason">Reason</label>
+    <input id="cancel-reason" class="input h-10" placeholder="Patient requested" [ngModel]="cancelReason()"
+      (ngModelChange)="cancelReason.set($event); cancelError.set(null)" (keydown.enter)="confirmCancel()" />
+    @if (cancelError(); as e) { <p class="mt-1.5 text-[13px] text-danger">{{ e }}</p> }
+  }
+  <ng-container footer>
+    <button type="button" class="btn-outline h-10" (click)="cancelling.set(null)">Keep</button>
+    <button type="button" class="btn h-10 bg-danger text-white hover:bg-red-800" [disabled]="cancelBusy()" (click)="confirmCancel()">
+      {{ cancelBusy() ? 'Cancelling…' : 'Cancel appointment' }}
+    </button>
+  </ng-container>
+</app-modal>

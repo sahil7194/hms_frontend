@@ -1,0 +1,107 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <app-page-header title="Doctors" [subtitle]="subtitle()">
+    <button *appCan="'doctor.create'" type="button" class="btn-primary h-10" (click)="openCreate()"><app-icon name="plus" />Add doctor</button>
+  </app-page-header>
+
+  <div class="flex flex-wrap gap-2.5">
+    <label class="flex h-10 flex-[1_1_260px] items-center gap-2 rounded-md border border-slate-300 bg-surface px-3 text-muted focus-within:border-primary">
+      <app-icon name="search" [size]="16" />
+      <input aria-label="Search doctors" placeholder="Name, phone or reg. no." class="flex-1 bg-transparent text-sm text-ink outline-none"
+        [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+    </label>
+    <div role="radiogroup" aria-label="Status" class="flex gap-1 rounded-[10px] bg-[#EEF0F3] p-1">
+      @for (o of statusOptions; track o.v) {
+        <button role="radio" type="button" [attr.aria-checked]="active() === o.v" (click)="setActive(o.v)"
+          class="h-8 rounded-[7px] px-3.5 text-[13px]"
+          [class]="active() === o.v ? 'bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'font-medium text-slate-600 hover:text-ink'">
+          {{ o.l }}
+        </button>
+      }
+    </div>
+    <select aria-label="Specialization" class="input h-10 w-auto font-medium" [ngModel]="specialization()" (ngModelChange)="setSpecialization($event)">
+      <option value="">All specializations</option>
+      @for (s of specializations(); track s) { <option [value]="s">{{ s }}</option> }
+    </select>
+  </div>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="flex flex-wrap items-start gap-5">
+    <section class="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4" [class.opacity-60]="loading() && rows().length">
+        @for (d of rows(); track d.id) {
+          <article class="card flex flex-col gap-3 p-5" [class.opacity-70]="!d.is_active">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary-ink">{{ initials(d.name) }}</span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <a [routerLink]="['/doctors', d.id]" class="truncate text-base font-semibold text-ink hover:text-primary">{{ d.name }}</a>
+                <span class="truncate text-[13px] text-muted">{{ d.specialization }} · {{ d.qualification }}</span>
+              </span>
+              <app-status-badge [status]="d.is_active ? 'active' : 'inactive'" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="rounded-md bg-bg px-2.5 py-2"><div class="text-[11px] text-muted">Fee</div><div class="text-sm font-semibold tabular-nums">{{ inr(d.consultation_fee) }}</div></div>
+              <div class="rounded-md bg-bg px-2.5 py-2"><div class="text-[11px] text-muted">Follow-up</div><div class="text-sm font-semibold tabular-nums">{{ inr(d.follow_up_fee) }}</div></div>
+              <div class="rounded-md bg-bg px-2.5 py-2"><div class="text-[11px] text-muted">Within</div><div class="text-sm font-semibold tabular-nums">{{ d.follow_up_days }} day{{ d.follow_up_days === 1 ? '' : 's' }}</div></div>
+            </div>
+            <div class="flex flex-col gap-1 text-[13px] text-slate-700">
+              <span>Reg. {{ d.registration_number }} · {{ prettyPhone(d.phone_number) }}</span>
+              <span>Login: @if (d.user) { <span class="font-medium">{{ d.user.email }}</span> } @else { <span class="text-muted">Not linked</span> }</span>
+            </div>
+            <div class="mt-auto flex items-center gap-2 border-t border-slate-100 pt-2.5">
+              <a [routerLink]="['/doctors', d.id]" class="btn-outline h-[34px] flex-1 text-[13px] font-semibold">Schedule &amp; leaves</a>
+              <button *appCan="'doctor.update'" type="button" class="btn-ghost h-[34px] px-3 text-[13px] font-semibold text-primary" (click)="openEdit(d)">Edit</button>
+              <label *appCan="'doctor.update'" class="inline-flex cursor-pointer items-center gap-2 pl-1 text-[13px] text-muted" [title]="d.is_active ? 'Deactivate' : 'Activate'">
+                <input type="checkbox" role="switch" class="peer sr-only" [checked]="d.is_active" [disabled]="busyId() === d.id"
+                  [attr.aria-label]="(d.is_active ? 'Deactivate ' : 'Activate ') + d.name" (change)="toggleActive(d, $event)" />
+                <span class="relative h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-disabled:opacity-50
+                  after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+              </label>
+            </div>
+          </article>
+        } @empty {
+          <div class="card col-span-full flex flex-col items-center gap-2 px-6 py-16 text-center">
+            @if (loading()) {
+              <p class="text-sm text-muted">Loading doctors…</p>
+            } @else if (filtered()) {
+              <p class="text-base font-semibold">No doctors match these filters</p>
+              <button type="button" class="btn-outline mt-1" (click)="clearFilters()">Clear filters</button>
+            } @else {
+              <p class="text-base font-semibold">No doctors yet</p>
+              <p class="max-w-sm text-sm text-muted">Add your first doctor to set fees, weekly hours and start taking appointments.</p>
+              <button *appCan="'doctor.create'" type="button" class="btn-primary mt-1" (click)="openCreate()"><app-icon name="plus" />Add doctor</button>
+            }
+          </div>
+        }
+      </div>
+      @if ((meta()?.total_pages ?? 1) > 1) {
+        <app-pagination class="card" [meta]="meta()" noun="doctors" (page)="goTo($event)" />
+      }
+    </section>
+
+    <aside class="card flex flex-[1_1_280px] flex-col gap-3 p-5">
+      <h2 class="text-base font-semibold">On leave this week</h2>
+      @for (l of leaves(); track l.id) {
+        <a [routerLink]="['/doctors', l.doctor_id]" class="flex gap-3 border-t border-slate-100 py-2.5 hover:bg-bg/60">
+          <span class="flex w-11 flex-col text-center">
+            <span class="text-[11px] text-muted">{{ weekday(l.leave_date) }}</span>
+            <span class="text-lg font-bold tabular-nums">{{ dayNum(l.leave_date) }}</span>
+          </span>
+          <span class="flex min-w-0 flex-col gap-0.5 text-[13px]">
+            <span class="truncate text-sm font-semibold text-ink">{{ doctorName(l) }}</span>
+            <span class="text-muted">{{ leaveWindow(l) }}@if (l.reason) { · {{ l.reason }} }</span>
+          </span>
+        </a>
+      } @empty {
+        <p class="border-t border-slate-100 pt-3 text-[13px] text-muted">Everyone is available for the next 7 days.</p>
+      }
+    </aside>
+  </div>
+</div>
+
+<app-doctor-form [open]="formOpen()" [doctor]="editing()" (saved)="onSaved()" (closed)="formOpen.set(false)" />

@@ -1,0 +1,168 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex max-w-3xl flex-col gap-1">
+      <h1 class="text-2xl font-semibold tracking-[-0.01em]">{{ platform ? 'Platform roles' : 'Roles & permissions' }}</h1>
+      <p class="text-sm text-muted">System roles keep their name; their permissions can still be edited. Changes apply at each user's next token refresh.</p>
+    </div>
+    <button *appCan="perm('role.create')" type="button" class="btn-primary h-10" (click)="openNew()"><app-icon name="plus" />New role</button>
+  </div>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+    <!-- Role list -->
+    <section aria-label="Roles" class="card flex-col gap-0.5 p-2 lg:flex lg:w-80 lg:shrink-0" [class.hidden]="showDetail()" [class.flex]="!showDetail()">
+      @for (r of roles(); track r.id) {
+        <button type="button" (click)="select(r)" [attr.aria-current]="r.id === selectedId() ? 'true' : null"
+          class="flex items-center gap-2.5 rounded-md p-3 text-left transition-colors"
+          [class]="r.id === selectedId() ? 'lg:bg-primary-soft' : 'hover:bg-bg'">
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="truncate text-sm font-semibold">{{ r.name }}</span>
+            <span class="truncate font-mono text-xs text-muted">{{ r.code }}</span>
+          </span>
+          @if (r.is_system) { <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">System</span> }
+          <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{ r.users_count }} {{ r.users_count === 1 ? 'user' : 'users' }}</span>
+          <app-icon name="chevronRight" [size]="16" class="text-muted lg:hidden" />
+        </button>
+      } @empty {
+        <p class="p-3 text-sm text-muted">{{ loading() ? 'Loading roles…' : 'No roles yet.' }}</p>
+      }
+    </section>
+
+    <!-- Detail -->
+    @if (selected(); as r) {
+      <section class="card min-w-0 flex-1 flex-col lg:flex" [class.hidden]="!showDetail()" [class.flex]="showDetail()">
+        <div class="flex items-center gap-2 border-b border-border px-4 py-3 lg:hidden">
+          <button type="button" class="btn-ghost -ml-2 h-8 px-2" (click)="showDetail.set(false)">
+            <app-icon name="chevronRight" [size]="16" class="rotate-180" />All roles
+          </button>
+        </div>
+
+        <div class="grid gap-4 border-b border-border p-5 sm:grid-cols-2">
+          <div>
+            <label class="label" for="r-name">Role name</label>
+            <input id="r-name" class="input h-10" [ngModel]="draftName()" (ngModelChange)="draftName.set($event)" [disabled]="r.is_system || !canEdit" />
+            <app-field-error [server]="detailErrors()['name']" />
+          </div>
+          <div>
+            <label class="label" for="r-code">Code</label>
+            <input id="r-code" class="input h-10 font-mono" [ngModel]="draftCode()" (ngModelChange)="draftCode.set($event)" [disabled]="r.is_system || !canEdit" />
+            <app-field-error [server]="detailErrors()['code']" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="label" for="r-desc">Description</label>
+            <input id="r-desc" class="input h-10" [ngModel]="draftDesc()" (ngModelChange)="draftDesc.set($event)" [disabled]="!canEdit" placeholder="What this role is for" />
+          </div>
+          @if (r.is_system) {
+            <p class="flex items-center gap-1.5 text-xs text-muted sm:col-span-2"><app-icon name="lock" [size]="14" />System role · name and code are fixed and it can't be deleted.</p>
+          }
+        </div>
+
+        <div class="flex items-center justify-between gap-3 px-5 pt-4">
+          <h2 class="text-base font-semibold">Permissions</h2>
+          <span class="text-[13px] text-muted tabular-nums">{{ draftPerms().length }} of {{ totalPerms() }} selected</span>
+        </div>
+        @if (detailErrors()['permission_ids']; as e) { <p class="px-5 pt-2 text-[13px] text-danger">{{ e[0] }}</p> }
+
+        <div class="flex flex-col gap-3 p-5">
+          @for (g of groups(); track g.module) {
+            @let n = groupCount(g);
+            <fieldset class="rounded-md border border-border">
+              <legend class="sr-only">{{ labels[g.module] ?? g.module }}</legend>
+              <div class="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                <span class="flex-1 text-sm font-semibold">{{ labels[g.module] ?? g.module }}</span>
+                <span class="text-xs text-muted tabular-nums">{{ n }}/{{ g.permissions.length }}</span>
+                <label class="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-slate-700">
+                  <input type="checkbox" class="size-4 accent-primary" [checked]="n === g.permissions.length" [indeterminate]="n > 0 && n < g.permissions.length"
+                    [disabled]="!canEdit" (change)="toggleGroup(g, $any($event.target).checked)" />
+                  Select all
+                </label>
+              </div>
+              <div class="grid gap-x-4 gap-y-1 p-2 sm:grid-cols-2">
+                @for (p of g.permissions; track p.id) {
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded px-2 py-2 hover:bg-bg" [class.cursor-default]="!canEdit">
+                    <input type="checkbox" class="mt-0.5 size-4 shrink-0 accent-primary" [checked]="has(p.id)" [disabled]="!canEdit"
+                      (change)="toggle(p.id, $any($event.target).checked)" />
+                    <span class="flex min-w-0 flex-col">
+                      <span class="text-sm">{{ p.description }}</span>
+                      <span class="font-mono text-[11px] text-muted">{{ p.code }}</span>
+                    </span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
+        </div>
+
+        @if (canEdit || (canDelete && !r.is_system)) {
+          <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-lg border-t border-border bg-surface px-5 py-4">
+            <span>
+              @if (canDelete && !r.is_system) {
+                <button type="button" class="btn-ghost h-10 px-2 font-semibold text-danger hover:text-danger" (click)="confirmDelete.set(true)">Delete role</button>
+              }
+            </span>
+            @if (canEdit) {
+              <span class="flex gap-2">
+                <button type="button" class="btn-outline h-10" [disabled]="!dirty() || saving()" (click)="discard()">Discard</button>
+                <button type="button" class="btn-primary h-10" [disabled]="!dirty() || saving()" (click)="save()">{{ saving() ? 'Saving…' : 'Save role' }}</button>
+              </span>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+</div>
+
+<!-- New role -->
+<app-modal [open]="newOpen()" title="New role" subtitle="Start empty or copy permissions from an existing role" (closed)="newOpen.set(false)">
+  <form id="new-role" class="flex flex-col gap-4" [formGroup]="newForm" (ngSubmit)="create()" novalidate>
+    <div>
+      <label class="label" for="nr-name">Name</label>
+      <input id="nr-name" class="input h-10" formControlName="name" (input)="onNewName()" placeholder="Senior Nurse" autocomplete="off" />
+      <app-field-error [control]="newForm.controls.name" [server]="newErrors()['name']" />
+    </div>
+    <div>
+      <label class="label" for="nr-code">Code</label>
+      <input id="nr-code" class="input h-10 font-mono" formControlName="code" (input)="onNewCode()" placeholder="senior_nurse" autocomplete="off" />
+      @if (!newErrors()['code'] && !(newForm.controls.code.touched && newForm.controls.code.errors)) {
+        <p class="mt-1.5 text-xs text-muted">Filled from the name. Lower snake_case; can't be reused.</p>
+      }
+      <app-field-error [control]="newForm.controls.code" [server]="newErrors()['code']" />
+    </div>
+    <div>
+      <label class="label" for="nr-desc">Description <span class="font-normal text-muted">optional</span></label>
+      <input id="nr-desc" class="input h-10" formControlName="description" autocomplete="off" />
+    </div>
+    <div>
+      <label class="label" for="nr-copy">Copy permissions from</label>
+      <select id="nr-copy" class="input h-10" formControlName="copy_from">
+        <option value="">Don't copy · start with none</option>
+        @for (r of roles(); track r.id) { <option [value]="r.id">{{ r.name }} ({{ roleSummary(r) }})</option> }
+      </select>
+    </div>
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn-outline h-10" (click)="newOpen.set(false)">Cancel</button>
+    <button type="submit" form="new-role" class="btn-primary h-10" [disabled]="creating()">{{ creating() ? 'Creating…' : 'Create role' }}</button>
+  </ng-container>
+</app-modal>
+
+<!-- Delete -->
+<app-modal [open]="confirmDelete()" title="Delete role?" (closed)="confirmDelete.set(false)">
+  @if (selected(); as r) {
+    <p class="text-sm text-slate-700">
+      <strong>{{ r.name }}</strong> will be removed.
+      @if (r.users_count) { It is assigned to {{ r.users_count }} {{ r.users_count === 1 ? 'user' : 'users' }}, so remove it from them first. }
+    </p>
+  }
+  <ng-container footer>
+    <button type="button" class="btn-outline h-10" (click)="confirmDelete.set(false)">Cancel</button>
+    <button type="button" class="btn-danger h-10" [disabled]="deleting()" (click)="doDelete()">{{ deleting() ? 'Deleting…' : 'Delete role' }}</button>
+  </ng-container>
+</app-modal>
