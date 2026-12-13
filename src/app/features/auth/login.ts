@@ -66,7 +66,9 @@ export class LoginPage {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
-          const target = this.returnUrl();
+          const raw = this.returnUrl();
+          // In-app paths only: "/x" yes; "//host", "/\\host", "https://…" never.
+          const target = raw && /^\/(?![\/\\])/.test(raw) ? raw : null;
           const sameScope = target && target.startsWith('/platform') === this.auth.isPlatformUser();
           this.router.navigateByUrl(sameScope ? target : this.auth.homeUrl());
         },

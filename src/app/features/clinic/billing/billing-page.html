@@ -24,13 +24,16 @@
         <div class="text-sm text-muted tabular-nums">
           {{ c.valid_from }} → {{ c.valid_till }}
           @if (daysLeft() !== null) {
-            · <span [class]="daysLeft()! < 30 ? 'font-semibold text-warning' : ''">{{ daysLeft()! < 0 ? 'expired' : daysLeft() + ' days left' }}</span>
+            · <span [class]="daysLeft()! < 30 ? 'font-semibold text-warning' : ''">{{ ended() ?? (daysLeft()! < 0 ? 'expired' : daysLeft() + ' days left') }}</span>
           }
         </div>
         @if (daysLeft() !== null && daysLeft()! < 30) {
           <div role="status" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
             <app-icon name="alert" [size]="16" class="mt-px" />
-            <span>Your plan {{ daysLeft()! < 0 ? 'has expired' : 'ends in ' + daysLeft() + ' days' }}. Renew to keep the queue, appointments and consultations running.</span>
+            <span>
+              @if (ended() === 'cancelled') { Your plan was cancelled. The platform team can assign a new one to restore the queue, appointments and consultations. }
+              @else { Your plan {{ daysLeft()! < 0 ? 'has expired' : 'ends in ' + daysLeft() + ' days' }}. Renew to keep the queue, appointments and consultations running. }
+            </span>
           </div>
         }
         <div class="flex flex-col gap-3 text-[13px]">

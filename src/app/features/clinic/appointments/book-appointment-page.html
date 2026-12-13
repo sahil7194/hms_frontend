@@ -98,13 +98,13 @@
           <p class="text-xs text-muted">Struck-through slots are taken or past.</p>
         }
 
-        @if (doctorId() && !slots()?.on_leave && !slotsLoading()) {
+        @if (doctorId() && !slots()?.on_leave && !slotsLoading() && slotList().length) {
           <label class="mt-1 flex items-center gap-2 text-[13px] text-ink">
             <input type="checkbox" class="size-4 accent-primary" [checked]="startTime() === null" (change)="pickSlot($any($event.target).checked ? null : undefined)" />
             No fixed slot (token only)
           </label>
         }
-        @if (submitted() && missing().slot) { <p class="text-[13px] text-danger">Pick a slot, or choose “No fixed slot”.</p> }
+        @if (submitted() && missing().slot && slotList().length) { <p class="text-[13px] text-danger">Pick a slot, or choose “No fixed slot”.</p> }
         <app-field-error [server]="serverErrors()['start_time'] ?? serverErrors()['end_time']" />
       </section>
 

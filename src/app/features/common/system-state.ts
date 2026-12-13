@@ -43,7 +43,7 @@ export class SystemStatePage {
       case 'plan-expired':
         return {
           code: '402 SUBSCRIPTION_EXPIRED', icon: 'billing', tone: 'bg-amber-50 text-warning', title: 'Your plan has expired',
-          body: 'Patient records are safe, but the clinic is read-only until the subscription is renewed.',
+          body: 'Patient records are safe. The clinic can’t be used until the subscription is renewed – your clinic admin or the platform team can renew it.',
           cta: this.auth.hasPermission('billing.view') ? { label: 'View billing', link: '/billing' } : null,
         };
       case 'clinic-suspended':

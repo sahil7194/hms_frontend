@@ -43,9 +43,15 @@ export class BillingPage {
   /** Plan picked for renew / upgrade. */
   protected readonly planModal = signal<Plan | null>(null);
 
+  /** 'cancelled' / 'expired' when the plan no longer runs, whatever its end date says. */
+  protected readonly ended = computed(() => {
+    const s = this.current()?.status;
+    return s === 'cancelled' || s === 'expired' ? s : null;
+  });
   protected readonly daysLeft = computed(() => {
     const c = this.current();
-    return c ? daysUntil(c.valid_till) : null;
+    if (!c) return null;
+    return this.ended() ? -1 : daysUntil(c.valid_till);
   });
   protected readonly usage = computed<Usage[]>(() => {
     const c = this.current();
