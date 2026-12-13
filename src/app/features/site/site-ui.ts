@@ -31,7 +31,8 @@ export class SectionHeading {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'pointer-events-none absolute -top-24 -right-36 hidden md:block', 'aria-hidden': 'true' },
   template: `
-    <svg viewBox="0 0 900 820" width="900" height="820">
+    <svg viewBox="0 0 900 820" width="900" height="820"
+      [class]="animated() ? '[&>path]:draw-on [&>path:nth-child(2)]:[animation-delay:0.15s] [&>path:nth-child(3)]:[animation-delay:0.35s] [&>path:nth-child(4)]:[animation-delay:0.55s]' : ''">
       <path d="M960 30 C640 60 430 250 470 470 C505 660 760 760 960 700" fill="none" class="stroke-primary-soft" stroke-width="150" stroke-linecap="round" />
       <path d="M980 150 C720 170 560 320 590 480 C615 610 790 660 980 620" fill="none" class="stroke-brand-light" stroke-width="56" stroke-linecap="round" opacity="0.9" />
       <path d="M990 250 C800 260 690 360 705 470 C718 560 830 585 990 560" fill="none" class="stroke-primary" stroke-width="26" stroke-linecap="round" />
@@ -39,7 +40,10 @@ export class SectionHeading {
     </svg>
   `,
 })
-export class HeroRibbon {}
+export class HeroRibbon {
+  /** Draws the ribbons in on load (landing page). Off elsewhere, so inner pages keep a still ribbon. */
+  readonly animated = input(false);
+}
 
 /** Top-of-page hero for the inner site pages. Extra content (buttons, toggles) is projected under the heading. */
 @Component({

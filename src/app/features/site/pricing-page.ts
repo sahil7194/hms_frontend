@@ -55,6 +55,8 @@ const PLANS: Plan[] = [
 ];
 const MIN_USERS = 1;
 const MAX_USERS = 50;
+/** The slider covers small teams in steps of one; past this the −/+ buttons keep counting and the slider rests at "15+". */
+const SLIDER_MAX = 15;
 
 const inr = (n: number) => n.toLocaleString('en-IN');
 
@@ -89,7 +91,7 @@ const inr = (n: number) => n.toLocaleString('en-IN');
                 </button>
               </div>
             </div>
-            <input id="price-users" type="range" [min]="min" [max]="max" step="1" [value]="users()"
+            <input id="price-users" type="range" [min]="min" [max]="sliderMax" step="1" [value]="sliderValue()"
               (input)="setUsers(+$any($event.target).value)" [attr.aria-valuetext]="users() + (users() === 1 ? ' user' : ' users')"
               class="h-2 w-full cursor-pointer accent-primary" />
             <div class="mt-2.5 flex justify-between text-[13px] text-muted" aria-hidden="true">
@@ -206,9 +208,11 @@ export class PricingPage {
   protected readonly plans = PLANS;
   protected readonly min = MIN_USERS;
   protected readonly max = MAX_USERS;
-  protected readonly ticks = [1, 10, 20, 30, 40, 50];
+  protected readonly sliderMax = SLIDER_MAX;
+  protected readonly ticks = ['1', '3', '5', '7', '9', '11', '13', `${SLIDER_MAX}+`];
 
   protected readonly users = signal(3);
+  protected readonly sliderValue = computed(() => Math.min(this.users(), SLIDER_MAX));
   /** The highest plan whose minimum the user count reaches. */
   protected readonly plan = computed(() => [...PLANS].reverse().find((p) => this.users() >= p.minUsers)!);
   protected readonly total = computed(() => {

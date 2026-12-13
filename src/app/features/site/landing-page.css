@@ -1,0 +1,799 @@
+/*
+ * Landing page motion: the looping product demos and the patient-journey scene.
+ * Shared motion values (easing, float, pulse, marquee) live in the theme in styles.css;
+ * only keyframes used by this page's scenes are here.
+ */
+
+/* Scroll reveal: hidden only once the script is ready to reveal them. */
+:host(.reveal-ready) [data-reveal] {
+  opacity: 0;
+}
+
+/* Loops pause while their section is off screen. */
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Hero ---------- */
+.rot {
+  height: 1.25em;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: bottom;
+}
+.rot-in {
+  display: flex;
+  flex-direction: column;
+  animation: rot 10s var(--ease-in-out-quart) infinite;
+}
+.rot-in > span {
+  height: 1.25em;
+  line-height: 1.25em;
+  white-space: nowrap;
+}
+@keyframes rot {
+  0%,
+  18% {
+    transform: translateY(0);
+  }
+  25%,
+  43% {
+    transform: translateY(-1.25em);
+  }
+  50%,
+  68% {
+    transform: translateY(-2.5em);
+  }
+  75%,
+  93% {
+    transform: translateY(-3.75em);
+  }
+  100% {
+    transform: translateY(-5em);
+  }
+}
+
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+}
+.spark > i {
+  display: block;
+  width: 5px;
+  border-radius: 2px;
+  background: var(--color-mint-on-dark);
+  transform-origin: bottom;
+  animation: bar 2.4s ease-in-out infinite alternate;
+}
+.spark > i:last-child {
+  background: var(--color-primary);
+}
+@keyframes bar {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.ecg {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: ecg 2.2s linear infinite;
+}
+@keyframes ecg {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: cursor 8s var(--ease-in-out-quart) infinite;
+}
+@keyframes cursor {
+  0% {
+    transform: translate(178px, 20px);
+  }
+  18%,
+  30% {
+    transform: translate(120px, 46px);
+  }
+  55% {
+    transform: translate(96px, 166px);
+  }
+  60% {
+    transform: translate(96px, 166px) scale(0.85);
+  }
+  64% {
+    transform: translate(96px, 166px);
+  }
+  85%,
+  100% {
+    transform: translate(178px, 20px);
+  }
+}
+.press {
+  animation: press 8s ease infinite;
+}
+@keyframes press {
+  0%,
+  58% {
+    transform: scale(1);
+    background: var(--color-primary);
+  }
+  61% {
+    transform: scale(0.94);
+    background: var(--color-primary-hover);
+  }
+  66%,
+  100% {
+    transform: scale(1);
+    background: var(--color-primary);
+  }
+}
+.toast {
+  animation: toast 8s var(--ease-out-expo) infinite;
+}
+@keyframes toast {
+  0%,
+  60% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  66%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.type {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  animation: type1 8s steps(14) infinite;
+}
+.type-2 {
+  animation-name: type2;
+}
+.type-3 {
+  animation-name: type3;
+}
+@keyframes type1 {
+  0%,
+  8% {
+    width: 0;
+  }
+  22%,
+  94% {
+    width: 13.5ch;
+  }
+  100% {
+    width: 0;
+  }
+}
+@keyframes type2 {
+  0%,
+  24% {
+    width: 0;
+  }
+  36%,
+  94% {
+    width: 13.5ch;
+  }
+  100% {
+    width: 0;
+  }
+}
+@keyframes type3 {
+  0%,
+  38% {
+    width: 0;
+  }
+  50%,
+  94% {
+    width: 11.5ch;
+  }
+  100% {
+    width: 0;
+  }
+}
+
+/* ---------- Patient journey (16 s loop, four 4 s scenes) ---------- */
+.walker {
+  animation: walk 16s var(--ease-in-out-quart) infinite;
+}
+.leg-a,
+.leg-b,
+.arm {
+  --swing: 22deg;
+  animation: leg 16s linear infinite;
+}
+.leg-b,
+.arm {
+  --swing: -22deg;
+}
+.leg-a,
+.leg-b,
+.arm,
+.pop,
+.paid,
+.breath,
+.beat {
+  transform-box: fill-box;
+}
+.leg-a,
+.leg-b,
+.arm {
+  transform-origin: 50% 0%;
+}
+.pop,
+.paid,
+.beat {
+  transform-origin: center;
+}
+.breath {
+  transform-origin: bottom center;
+  animation: breath 3.2s ease-in-out infinite;
+}
+.beat {
+  animation: var(--animate-heartbeat);
+}
+
+.tag-text {
+  opacity: 0;
+  animation: tag 16s ease infinite;
+}
+.spot {
+  opacity: 0;
+  animation: spot 16s ease infinite;
+}
+.pop {
+  animation: pop-in 16s ease infinite;
+}
+.pick {
+  animation: pick 16s ease infinite;
+}
+.tap {
+  animation: tap 16s ease infinite;
+}
+.bob {
+  animation: var(--animate-float);
+}
+.tok {
+  animation: tok 16s var(--ease-in-out-quart) -12s infinite;
+}
+.rx-out {
+  animation: rx-out 16s var(--ease-out-expo) -8s infinite;
+}
+.rcpt {
+  animation: rcpt 16s var(--ease-out-expo) -4s infinite;
+}
+.paid {
+  animation: paid 16s var(--ease-out-expo) -4s infinite;
+}
+.confetti {
+  animation: confetti 16s ease-out -4s infinite;
+}
+.road {
+  animation: road 1.6s linear infinite;
+}
+.prog {
+  animation: prog 16s linear infinite;
+}
+.cap {
+  animation: cap-on 16s ease infinite;
+}
+.cap-ic {
+  animation: cap-ic 16s ease infinite;
+}
+
+/* Scene n runs 4n s into the loop: negative delays keep every part in step from the first frame. */
+.scene-2 {
+  animation-delay: -12s;
+}
+.scene-3 {
+  animation-delay: -8s;
+}
+.scene-4 {
+  animation-delay: -4s;
+}
+
+@keyframes walk {
+  0% {
+    transform: translateX(10px);
+    opacity: 0;
+  }
+  3%,
+  18% {
+    transform: translateX(10px);
+    opacity: 1;
+  }
+  25%,
+  43% {
+    transform: translateX(310px);
+    opacity: 1;
+  }
+  50%,
+  68% {
+    transform: translateX(610px);
+    opacity: 1;
+  }
+  75%,
+  93% {
+    transform: translateX(910px);
+    opacity: 1;
+  }
+  98%,
+  100% {
+    transform: translateX(910px);
+    opacity: 0;
+  }
+}
+@keyframes leg {
+  0%,
+  18%,
+  25%,
+  43%,
+  50%,
+  68%,
+  75%,
+  100% {
+    transform: rotate(0);
+  }
+  19.75%,
+  23.25%,
+  44.75%,
+  48.25%,
+  69.75%,
+  73.25% {
+    transform: rotate(var(--swing));
+  }
+  21.5%,
+  46.5%,
+  71.5% {
+    transform: rotate(calc(var(--swing) * -1));
+  }
+}
+@keyframes tag {
+  0% {
+    opacity: 0;
+  }
+  1.5%,
+  23.5% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes spot {
+  0% {
+    opacity: 0;
+  }
+  4%,
+  22% {
+    opacity: 1;
+  }
+  26%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  0%,
+  10% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  13% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  15%,
+  22% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  26%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes pick {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  6%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tap {
+  0%,
+  8% {
+    opacity: 1;
+  }
+  9.5% {
+    opacity: 0.55;
+  }
+  11%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes tok {
+  0%,
+  10% {
+    transform: translateY(0);
+  }
+  16%,
+  100% {
+    transform: translateY(-46px);
+  }
+}
+@keyframes rx-out {
+  0%,
+  8% {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  16%,
+  40% {
+    transform: none;
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes rcpt {
+  0%,
+  4% {
+    transform: translateY(90px);
+  }
+  10%,
+  21% {
+    transform: translateY(0);
+  }
+  24%,
+  100% {
+    transform: translateY(90px);
+  }
+}
+@keyframes paid {
+  0%,
+  10% {
+    opacity: 0;
+    transform: rotate(-10deg) scale(2);
+  }
+  13% {
+    opacity: 1;
+    transform: rotate(-10deg) scale(0.95);
+  }
+  15%,
+  21% {
+    opacity: 1;
+    transform: rotate(-10deg) scale(1);
+  }
+  24%,
+  100% {
+    opacity: 0;
+    transform: rotate(-10deg) scale(1);
+  }
+}
+@keyframes confetti {
+  0%,
+  13% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  16% {
+    opacity: 1;
+  }
+  24%,
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+@keyframes road {
+  to {
+    stroke-dashoffset: -52;
+  }
+}
+@keyframes breath {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.02);
+  }
+}
+@keyframes prog {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes cap-on {
+  0%,
+  22% {
+    border-color: var(--color-primary);
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px -20px rgb(8 127 140 / 0.5);
+  }
+  26%,
+  100% {
+    border-color: var(--color-border);
+    transform: none;
+    box-shadow: none;
+  }
+}
+@keyframes cap-ic {
+  0%,
+  22% {
+    background: var(--color-primary);
+    color: #fff;
+  }
+  26%,
+  100% {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+}
+
+/* ---------- Feature cards ---------- */
+.slot-bg {
+  animation: slot-bg 6s ease infinite;
+}
+.slot-a {
+  animation: slot-a 6s ease infinite;
+}
+.slot-b {
+  animation: slot-b 6s ease infinite;
+}
+@keyframes slot-bg {
+  0%,
+  40% {
+    background: #fff;
+  }
+  48%,
+  92% {
+    background: var(--color-primary-soft);
+  }
+  100% {
+    background: #fff;
+  }
+}
+@keyframes slot-a {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  46%,
+  94% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes slot-b {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  48%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+.queue-roll {
+  display: flex;
+  flex-direction: column;
+  animation: queue-roll 12s var(--ease-in-out-quart) infinite;
+}
+.queue-roll > span {
+  height: 64px;
+  line-height: 64px;
+}
+@keyframes queue-roll {
+  0%,
+  20% {
+    transform: translateY(0);
+  }
+  25%,
+  45% {
+    transform: translateY(-64px);
+  }
+  50%,
+  70% {
+    transform: translateY(-128px);
+  }
+  75%,
+  95% {
+    transform: translateY(-192px);
+  }
+  100% {
+    transform: translateY(-256px);
+  }
+}
+.ring {
+  animation: ring 2.4s ease-out infinite;
+}
+@keyframes ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(8 127 140 / 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgb(8 127 140 / 0);
+  }
+}
+.appear {
+  opacity: 0;
+  animation: appear 6s ease infinite;
+}
+@keyframes appear {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  20%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.rx {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: rx 7s steps(22) infinite;
+}
+@keyframes rx {
+  0%,
+  5% {
+    width: 0;
+  }
+  35%,
+  92% {
+    width: 100%;
+  }
+  100% {
+    width: 0;
+  }
+}
+.stamp {
+  animation: stamp 5s var(--ease-out-expo) infinite;
+}
+@keyframes stamp {
+  0%,
+  40% {
+    opacity: 0;
+    transform: rotate(-10deg) scale(2.2);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(-10deg) scale(0.95);
+  }
+  55%,
+  92% {
+    opacity: 1;
+    transform: rotate(-10deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-10deg) scale(1);
+  }
+}
+.toggle {
+  animation: toggle 4s ease-in-out infinite alternate;
+}
+.knob {
+  animation: knob 4s ease-in-out infinite alternate;
+}
+@keyframes toggle {
+  0%,
+  30% {
+    background: #d0d5dd;
+  }
+  70%,
+  100% {
+    background: var(--color-primary);
+  }
+}
+@keyframes knob {
+  0%,
+  30% {
+    transform: translateX(0);
+  }
+  70%,
+  100% {
+    transform: translateX(16px);
+  }
+}
+.upload {
+  animation: upload 4s var(--ease-in-out-quart) infinite;
+}
+@keyframes upload {
+  0% {
+    width: 0;
+  }
+  70%,
+  100% {
+    width: 100%;
+  }
+}
+
+/* ---------- Illustrations ---------- */
+.drive {
+  animation: drive 9s linear infinite;
+}
+@keyframes drive {
+  from {
+    transform: translateX(-120px);
+  }
+  to {
+    transform: translateX(520px);
+  }
+}
+/* Reduced motion: no loops; each scene shows its first, readable frame. */
+@media (prefers-reduced-motion: reduce) {
+  :host * {
+    animation: none !important;
+  }
+  :host(.reveal-ready) [data-reveal] {
+    opacity: 1;
+  }
+  .cursor,
+  .confetti,
+  .prog,
+  .spot:not(.scene-1) {
+    display: none;
+  }
+  .spot.scene-1,
+  .tag-text.scene-1,
+  .appear {
+    opacity: 1;
+  }
+  .ecg {
+    stroke-dashoffset: 0;
+  }
+  .walker {
+    transform: translateX(10px);
+  }
+}
