@@ -19,6 +19,9 @@ export const routes: Routes = [
   { path: 'forbidden', title: 'No access', loadComponent: () => import('./features/common/forbidden').then((m) => m.ForbiddenPage) },
   { path: 'status/:state', title: 'Clinic', loadComponent: () => import('./features/common/system-state').then((m) => m.SystemStatePage) },
 
+  // ── Public website (no sign-in). Paths not matched here fall through to the routes below. ──
+  { path: '', loadChildren: () => import('./features/site/site.routes').then((m) => m.SITE_ROUTES) },
+
   // ── Part B · Platform (SSS, public schema) ──
   {
     path: 'platform',

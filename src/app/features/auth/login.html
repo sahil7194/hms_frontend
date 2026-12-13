@@ -1,29 +1,25 @@
 <div class="flex min-h-dvh flex-wrap bg-surface">
-  <aside class="hidden flex-[1_1_520px] flex-col justify-between gap-12 bg-primary p-14 text-white lg:flex">
-    <div class="flex items-center gap-3">
-      <span class="inline-flex size-10 items-center justify-center rounded-[10px] bg-white text-primary">
-        <app-icon name="plus" [size]="22" [stroke]="2.2" />
-      </span>
-      <span class="text-xl font-bold">Clinic</span>
-    </div>
+  <aside class="hidden flex-[1_1_520px] flex-col justify-between gap-12 bg-navy p-14 text-white lg:flex">
+    <a routerLink="/" aria-label="AarogyaBuddy home" class="self-start"><app-logo tone="dark" [size]="36" /></a>
     <div class="flex max-w-[520px] flex-col gap-5">
-      <h1 class="text-[44px] leading-[1.1] font-bold tracking-[-0.02em]">From token to prescription in one screen.</h1>
-      <p class="text-[17px] leading-relaxed text-teal-100">
+      <h1 class="font-display text-[44px] leading-[1.1] font-semibold tracking-[-0.02em]">From token to prescription in one screen.</h1>
+      <p class="text-[17px] leading-relaxed text-navy-soft">
         Register patients, run the live queue, and write consultations – built for small clinics and hospitals in India.
       </p>
-      <ul class="flex flex-col gap-3 text-[15px] text-primary-soft">
+      <ul class="flex flex-col gap-3 text-[15px] text-slate-200">
         @for (f of ['Race-free queue tokens per doctor', 'Vitals, diagnosis and Rx with PDF print', 'Role-based access for every staff member']; track f) {
-          <li class="flex items-center gap-2.5"><app-icon name="check" [stroke]="2.2" />{{ f }}</li>
+          <li class="flex items-center gap-2.5"><span class="text-mint-on-dark"><app-icon name="check" [stroke]="2.2" /></span>{{ f }}</li>
         }
       </ul>
     </div>
-    <p class="text-[13px] text-teal-200/80">© 2026</p>
+    <p class="text-[13px] text-navy-soft">© 2026 AarogyaBuddy · Your Complete Healthcare Partner.</p>
   </aside>
 
   <main class="flex flex-[1_1_520px] items-center justify-center px-6 py-14">
     <form [formGroup]="form" (ngSubmit)="submit()" class="flex w-full max-w-[400px] flex-col gap-5" novalidate>
+      <a routerLink="/" aria-label="AarogyaBuddy home" class="self-start lg:hidden"><app-logo [size]="32" /></a>
       <div class="flex flex-col gap-2">
-        <h2 class="text-[28px] font-bold tracking-[-0.01em]">Sign in</h2>
+        <h2 class="font-display text-[28px] font-semibold tracking-[-0.01em] text-navy">Sign in</h2>
         <p class="text-[15px] text-muted">Use your work email or phone number.</p>
       </div>
 

@@ -7,11 +7,12 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import { environment } from '../../core/environment';
 import { DEMO_ACCOUNTS, DemoAccount, resetMockDb } from '../../core/mock/dev';
 import { Icon } from '../../shared/ui/icon';
+import { Logo } from '../../shared/ui/logo';
 
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Icon],
+  imports: [ReactiveFormsModule, RouterLink, Icon, Logo],
   templateUrl: './login.html',
 })
 export class LoginPage {
