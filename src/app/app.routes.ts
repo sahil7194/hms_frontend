@@ -13,6 +13,8 @@ const featureModule = (path: string, permission: string | null, load: Routes[num
 });
 
 export const routes: Routes = [
+  // Home page: signed-out visitors see sign-in; guestGuard sends signed-in users to their home.
+  { path: '', pathMatch: 'full', canActivate: [guestGuard], title: 'Sign in', loadComponent: () => import('./features/auth/login').then((m) => m.LoginPage) },
   { path: 'login', canActivate: [guestGuard], title: 'Sign in', loadComponent: () => import('./features/auth/login').then((m) => m.LoginPage) },
   { path: 'forgot-password', canActivate: [guestGuard], title: 'Reset your password', loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPasswordPage) },
   { path: 'reset-password/:token', title: 'Choose a new password', loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPasswordPage) },
