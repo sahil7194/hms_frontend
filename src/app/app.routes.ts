@@ -19,6 +19,9 @@ export const routes: Routes = [
   { path: 'forgot-password', canActivate: [guestGuard], title: 'Reset your password', loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPasswordPage) },
   { path: 'reset-password/:token', title: 'Choose a new password', loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPasswordPage) },
   { path: 'forbidden', title: 'No access', loadComponent: () => import('./features/common/forbidden').then((m) => m.ForbiddenPage) },
+  { path: 'not-found', title: 'Page not found', loadComponent: () => import('./features/common/not-found').then((m) => m.NotFoundPage) },
+  // Old address for the 404 page.
+  { path: 'status/not-found', redirectTo: 'not-found' },
   { path: 'status/:state', title: 'Clinic', loadComponent: () => import('./features/common/system-state').then((m) => m.SystemStatePage) },
 
   // ── Part B · Platform (SSS, public schema) ──
@@ -91,6 +94,6 @@ export const routes: Routes = [
     ],
   },
 
-  { path: '**', redirectTo: 'status/not-found' },
+  { path: '**', redirectTo: 'not-found' },
 ];
 

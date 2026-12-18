@@ -24,8 +24,9 @@ export const scopeGuard =
   };
 
 /** Route data: { permission: 'queue.view' } (any of an array also works). */
-export const permissionGuard: CanActivateFn = (route) => {
+export const permissionGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
   const needed = route.data['permission'] as string | string[] | undefined;
-  return !needed || auth.hasPermission(needed) || inject(Router).parseUrl('/forbidden');
+  // `from` lets the 403 page name the page that was refused.
+  return !needed || auth.hasPermission(needed) || inject(Router).createUrlTree(['/forbidden'], { queryParams: { from: state.url } });
 };
