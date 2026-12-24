@@ -1,12 +1,9 @@
 import { DayOfWeek, Doctor, DoctorInput, DoctorLeave, DoctorLeaveInput, DoctorSchedule, DoctorScheduleInput } from '../../models';
-import { currentSubOf } from '../billing-store';
 import { MockRoute, body, cmpDmy, fail, fromDmy, invalid, nextId, notFound, nowIso, ok, okPage, q, todayDmy, userById, userRef } from '../kit';
 import { db } from '../store';
 
 /** C2 Doctors, schedules, leaves (slots live in another handler file). */
 
-/** Active-doctor limit from Sunrise's current subscription snapshot (null = unlimited). */
-const maxDoctors = () => currentSubOf(3)?.max_doctors ?? Infinity;
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DMY_RE = /^\d{2}-\d{2}-\d{4}$/;
@@ -22,8 +19,6 @@ const isDmy = (s: unknown): s is string => typeof s === 'string' && DMY_RE.test(
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const findDoctor = (id: string | number) => db.doctors.find((d) => d.id === Number(id));
-const activeCount = (exceptId?: number) => db.doctors.filter((d) => d.is_active && d.id !== exceptId).length;
-const planLimit = () => fail(409, 'PLAN_LIMIT_REACHED', `your plan allows ${maxDoctors()} active doctors. Deactivate one or upgrade the plan`);
 
 /** Recompute derived schedule fields (default slot may have changed in settings). */
 const present = (s: DoctorSchedule): DoctorSchedule => ({
@@ -57,15 +52,12 @@ function validateDoctor(b: Partial<DoctorInput>, selfId?: number): Errors {
   if (!Number.isInteger(b.follow_up_days) || b.follow_up_days! < 0 || b.follow_up_days! > 365) add(e, 'follow_up_days', 'follow-up days must be a whole number between 0 and 365');
   if (typeof b.registration_number === 'string' && db.doctors.some((d) => d.id !== selfId && d.registration_number.toLowerCase() === b.registration_number!.trim().toLowerCase()))
     add(e, 'registration_number', 'registration number is already used by another doctor');
-  if (b.user_id != null) {
-    if (!userById(b.user_id)?.clinic) add(e, 'user_id', 'login not found in this clinic');
-    else if (db.doctors.some((d) => d.id !== selfId && d.user?.id === b.user_id)) add(e, 'user_id', 'this login is already linked to another doctor');
-  }
+  if (b.user_id != null && db.doctors.some((d) => d.id !== selfId && d.user?.id === b.user_id)) add(e, 'user_id', 'this login is already linked to another doctor');
   return e;
 }
 
 function applyDoctor(target: Partial<Doctor>, b: DoctorInput): void {
-  const u = b.user_id != null ? userById(b.user_id) : null;
+  const u = b.user_id == null ? null : target.user?.id === b.user_id ? target.user : userById(b.user_id);
   Object.assign(target, {
     name: b.name.trim(),
     phone_number: b.phone_number,
@@ -77,7 +69,7 @@ function applyDoctor(target: Partial<Doctor>, b: DoctorInput): void {
     follow_up_fee: round2(b.follow_up_fee),
     follow_up_days: b.follow_up_days,
     is_active: b.is_active ?? true,
-    user: u ? { id: u.id, name: u.name, email: u.email } : null,
+    user: u,
     updated_at: nowIso(),
   });
 }
@@ -161,7 +153,7 @@ const byDate = (a: DoctorLeave, b: DoctorLeave) => cmpDmy(a.leave_date, b.leave_
 export const DOCTOR_MOCKS: MockRoute[] = [
   // ── doctors ──
   {
-    method: 'GET', pattern: /^\/doctors$/, scope: 'clinic', permission: ['doctor.view', 'appointment.view', 'queue.view'],
+    method: 'GET', pattern: /^\/doctors$/, permission: ['doctor.view', 'appointment.view', 'queue.view'],
     handle: ({ req }) => {
       const search = q(req, 'search').toLowerCase();
       const active = q(req, 'is_active');
@@ -176,12 +168,11 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/doctors$/, scope: 'clinic', permission: 'doctor.create',
+    method: 'POST', pattern: /^\/doctors$/, permission: 'doctor.create',
     handle: ({ req }) => {
       const b = body<DoctorInput>(req);
       const e = validateDoctor(b);
       if (has(e)) return invalid(e);
-      if ((b.is_active ?? true) && activeCount() >= maxDoctors()) return planLimit();
       const now = nowIso();
       const d = { id: nextId(db.doctors), created_at: now } as Doctor;
       applyDoctor(d, b);
@@ -190,40 +181,38 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/doctors\/(\d+)$/, scope: 'clinic', permission: 'doctor.view',
+    method: 'GET', pattern: /^\/doctors\/(\d+)$/, permission: 'doctor.view',
     handle: ({ params }) => {
       const d = findDoctor(params[0]);
       return d ? ok({ ...d, schedules: schedulesOf(d.id) }, 'doctor fetched') : notFound('doctor');
     },
   },
   {
-    method: 'PUT', pattern: /^\/doctors\/(\d+)$/, scope: 'clinic', permission: 'doctor.update',
+    method: 'PUT', pattern: /^\/doctors\/(\d+)$/, permission: 'doctor.update',
     handle: ({ req, params }) => {
       const d = findDoctor(params[0]);
       if (!d) return notFound('doctor');
       const b = body<DoctorInput>(req);
       const e = validateDoctor(b, d.id);
       if (has(e)) return invalid(e);
-      if ((b.is_active ?? true) && !d.is_active && activeCount(d.id) >= maxDoctors()) return planLimit();
       applyDoctor(d, b);
       return ok({ ...d, schedules: schedulesOf(d.id) }, 'doctor updated');
     },
   },
   {
-    method: 'PATCH', pattern: /^\/doctors\/(\d+)\/status$/, scope: 'clinic', permission: 'doctor.update',
+    method: 'PATCH', pattern: /^\/doctors\/(\d+)\/status$/, permission: 'doctor.update',
     handle: ({ req, params }) => {
       const d = findDoctor(params[0]);
       if (!d) return notFound('doctor');
       const { is_active } = body<{ is_active: boolean }>(req);
       if (typeof is_active !== 'boolean') return invalid({ is_active: ['is_active must be true or false'] });
-      if (is_active && !d.is_active && activeCount(d.id) >= maxDoctors()) return planLimit();
       d.is_active = is_active;
       d.updated_at = nowIso();
       return ok(d, is_active ? 'doctor activated' : 'doctor deactivated');
     },
   },
   {
-    method: 'DELETE', pattern: /^\/doctors\/(\d+)$/, scope: 'clinic', permission: 'doctor.delete',
+    method: 'DELETE', pattern: /^\/doctors\/(\d+)$/, permission: 'doctor.delete',
     handle: ({ params }) => {
       const d = findDoctor(params[0]);
       if (!d) return notFound('doctor');
@@ -237,14 +226,14 @@ export const DOCTOR_MOCKS: MockRoute[] = [
 
   // ── schedules ──
   {
-    method: 'GET', pattern: /^\/doctors\/(\d+)\/schedules$/, scope: 'clinic', permission: 'doctor.view',
+    method: 'GET', pattern: /^\/doctors\/(\d+)\/schedules$/, permission: 'doctor.view',
     handle: ({ params }) => {
       const d = findDoctor(params[0]);
       return d ? ok(schedulesOf(d.id), 'schedules fetched') : notFound('doctor');
     },
   },
   {
-    method: 'PUT', pattern: /^\/doctors\/(\d+)\/schedules$/, scope: 'clinic', permission: 'doctor.schedule',
+    method: 'PUT', pattern: /^\/doctors\/(\d+)\/schedules$/, permission: 'doctor.schedule',
     handle: ({ req, params }) => {
       const d = findDoctor(params[0]);
       if (!d) return notFound('doctor');
@@ -262,7 +251,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/doctors\/(\d+)\/schedules$/, scope: 'clinic', permission: 'doctor.schedule',
+    method: 'POST', pattern: /^\/doctors\/(\d+)\/schedules$/, permission: 'doctor.schedule',
     handle: ({ req, params }) => {
       const d = findDoctor(params[0]);
       if (!d) return notFound('doctor');
@@ -278,7 +267,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PUT', pattern: /^\/doctors\/(\d+)\/schedules\/(\d+)$/, scope: 'clinic', permission: 'doctor.schedule',
+    method: 'PUT', pattern: /^\/doctors\/(\d+)\/schedules\/(\d+)$/, permission: 'doctor.schedule',
     handle: ({ req, params }) => {
       const d = findDoctor(params[0]);
       const s = db.schedules.find((x) => x.id === Number(params[1]) && x.doctor_id === Number(params[0]));
@@ -294,7 +283,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'DELETE', pattern: /^\/doctors\/(\d+)\/schedules\/(\d+)$/, scope: 'clinic', permission: 'doctor.schedule',
+    method: 'DELETE', pattern: /^\/doctors\/(\d+)\/schedules\/(\d+)$/, permission: 'doctor.schedule',
     handle: ({ params }) => {
       const k = db.schedules.findIndex((x) => x.id === Number(params[1]) && x.doctor_id === Number(params[0]));
       if (k < 0) return notFound('schedule');
@@ -305,7 +294,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
 
   // ── leaves ──
   {
-    method: 'GET', pattern: /^\/doctors\/(\d+)\/leaves$/, scope: 'clinic', permission: 'doctor.view',
+    method: 'GET', pattern: /^\/doctors\/(\d+)\/leaves$/, permission: 'doctor.view',
     handle: ({ req, params }) => {
       const d = findDoctor(params[0]);
       if (!d) return notFound('doctor');
@@ -314,7 +303,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/doctors\/(\d+)\/leaves$/, scope: 'clinic', permission: 'doctor.leave',
+    method: 'POST', pattern: /^\/doctors\/(\d+)\/leaves$/, permission: 'doctor.leave',
     handle: ({ req, params, user }) => {
       const d = findDoctor(params[0]);
       if (!d) return notFound('doctor');
@@ -328,7 +317,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PUT', pattern: /^\/doctors\/(\d+)\/leaves\/(\d+)$/, scope: 'clinic', permission: 'doctor.leave',
+    method: 'PUT', pattern: /^\/doctors\/(\d+)\/leaves\/(\d+)$/, permission: 'doctor.leave',
     handle: ({ req, params }) => {
       const l = db.leaves.find((x) => x.id === Number(params[1]) && x.doctor_id === Number(params[0]));
       if (!l) return notFound('leave');
@@ -341,7 +330,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'DELETE', pattern: /^\/doctors\/(\d+)\/leaves\/(\d+)$/, scope: 'clinic', permission: 'doctor.leave',
+    method: 'DELETE', pattern: /^\/doctors\/(\d+)\/leaves\/(\d+)$/, permission: 'doctor.leave',
     handle: ({ params }) => {
       const k = db.leaves.findIndex((x) => x.id === Number(params[1]) && x.doctor_id === Number(params[0]));
       if (k < 0) return notFound('leave');
@@ -350,7 +339,7 @@ export const DOCTOR_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/doctor-leaves$/, scope: 'clinic', permission: ['doctor.view', 'appointment.view'],
+    method: 'GET', pattern: /^\/doctor-leaves$/, permission: ['doctor.view', 'appointment.view'],
     handle: ({ req }) => {
       const rows = db.leaves
         .filter((l) => inRange(l, q(req, 'from'), q(req, 'to'), q(req, 'date')))

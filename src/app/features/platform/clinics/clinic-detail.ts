@@ -14,7 +14,7 @@ import { Modal } from '../../../shared/ui/modal';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { ToastService } from '../../../shared/ui/toast';
 import { stamp, stampDate } from '../../../shared/util/account';
-import { inr, prettyPhone } from '../../../shared/util/format';
+import { addressLine, inr, prettyPhone } from '../../../shared/util/format';
 import { ExtendDialog, SubscriptionDialog } from '../shared/subscription-dialog';
 import { leftLabel, daysUntil } from '../shared/billing-util';
 import { ClinicFields, clinicProfileForm, profileValue } from './clinic-fields';
@@ -41,6 +41,7 @@ export class ClinicDetailPage {
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly inr = inr;
+  protected readonly addressLine = addressLine;
   protected readonly stamp = stamp;
   protected readonly stampDate = stampDate;
   protected readonly prettyPhone = prettyPhone;
@@ -67,6 +68,8 @@ export class ClinicDetailPage {
     if (!c?.current_subscription) return null;
     return this.subs()?.find((s) => s.id === c.current_subscription!.id) ?? null;
   });
+  /** First clinic admin, from the staff list (newest first) (needs platform.user.view). */
+  protected readonly admin = computed(() => this.staff()?.filter((u) => u.roles.some((r) => r.code === 'clinic_admin')).at(-1) ?? null);
   protected readonly tabs = computed(() => {
     const t: { id: Tab; label: string }[] = [{ id: 'overview', label: 'Overview' }];
     if (this.canSubs) t.push({ id: 'subscriptions', label: `Subscriptions${this.subs() ? ' · ' + this.subs()!.length : ''}` });
@@ -148,8 +151,8 @@ export class ClinicDetailPage {
     const c = this.clinic();
     if (!c) return;
     this.editForm.reset({
-      name: c.name, org_type: c.org_type, timezone: c.timezone, email: c.email, phone_number: c.phone_number, address: c.address,
-      city: c.city, state: c.state, pin_code: c.pin_code, gstin: c.gstin ?? '',
+      name: c.name, org_type: c.org_type, timezone: c.timezone, email: c.email ?? '', phone_number: c.phone_number ?? '', address: c.address ?? '',
+      city: c.city ?? '', state: c.state ?? '', pin_code: c.pin_code ?? '', gstin: c.gstin ?? '',
     });
     this.editErrors.set({});
     this.editOpen.set(true);
@@ -198,10 +201,10 @@ export class ClinicDetailPage {
       .setStatus(c.id, to, reason || undefined)
       .pipe(finalize(() => this.statusBusy.set(false)))
       .subscribe({
-        next: (r) => {
-          this.clinic.set(r.data);
+        next: (d) => {
+          this.clinic.set(d);
           this.statusTo.set(null);
-          this.toasts.ok(`${c.name} ${r.message.replace(/^clinic /, '')}`);
+          this.toasts.ok(`${c.name} ${to === 'active' ? 'reactivated' : to}`);
         },
         error: (e) => this.toasts.error(e),
       });
@@ -218,7 +221,7 @@ export class ClinicDetailPage {
         next: (d) => {
           this.clinic.set(d);
           this.watchProvisioning(d);
-          this.toasts.ok('Provisioning restarted');
+          this.toasts.ok(`${d.name} is live`);
         },
         error: (e) => this.toasts.error(e),
       });

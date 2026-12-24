@@ -58,7 +58,7 @@ export class SettingsPage {
     const s = this.settings();
     if (!s) return '';
     const [date, time] = s.updated_at.split('T');
-    return `Last updated by ${s.updated_by.name} · ${date.split('-').reverse().join('-')} ${time?.slice(0, 5) ?? ''}`;
+    return `Last updated${s.updated_by ? ` by ${s.updated_by.name}` : ''} · ${date.split('-').reverse().join('-')} ${time?.slice(0, 5) ?? ''}`;
   });
 
   constructor() {
@@ -85,8 +85,8 @@ export class SettingsPage {
       default_slot_minutes: s.default_slot_minutes,
       token_reset: s.token_reset,
       allow_online_booking: s.allow_online_booking,
-      prescription_header: s.prescription_header,
-      prescription_footer: s.prescription_footer,
+      prescription_header: s.prescription_header ?? '',
+      prescription_footer: s.prescription_footer ?? '',
     });
     if (this.canEdit()) this.form.enable();
     else this.form.disable();

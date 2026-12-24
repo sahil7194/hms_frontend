@@ -9,12 +9,12 @@ export interface Clinic {
   org_type: OrgType;
   status: ClinicStatus;
   timezone: string;
-  email: string;
-  phone_number: string;
-  address: string;
-  city: string;
-  state: string;
-  pin_code: string;
+  email: string | null;
+  phone_number: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  pin_code: string | null;
   gstin: string | null;
   current_subscription: {
     id: number;
@@ -60,12 +60,6 @@ export type ProvisioningStep = 'create_schema' | 'seed_roles' | 'seed_settings' 
 /** GET /platform/clinics/{id} — detail adds stats (§B1.5). */
 export interface ClinicDetail extends Clinic {
   stats: { users: number; doctors: number; patients: number };
-  /** Limits of the current subscription (snapshot), for "12 / 15 users". */
-  limits: { max_users: number | null; max_doctors: number | null } | null;
-  /** First clinic_admin user. */
-  admin: { id: number; name: string; email: string } | null;
-  /** Mock extension: provisioning progress while status = provisioning. */
+  /** Setup progress while status = provisioning; worked out in PlatformClinicsService. */
   provisioning: { done: ProvisioningStep[]; failed_step: ProvisioningStep | null } | null;
-  /** Mock extension: status changes with their reasons (from PATCH /status). */
-  status_history: { from: ClinicStatus; to: ClinicStatus; reason: string | null; at: string; by: string }[];
 }

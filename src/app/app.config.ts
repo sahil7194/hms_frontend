@@ -15,7 +15,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => void inject(NavigationHistory)),
     provideHttpClient(
       withFetch(),
-      // Mock API sits last so it sees the Authorization header, exactly like the real backend would.
+      // Sample data for modules the backend does not have yet; everything else goes to the API.
       withInterceptors(environment.useMockApi ? [authInterceptor, ...MOCK_INTERCEPTORS] : [authInterceptor]),
     ),
   ],

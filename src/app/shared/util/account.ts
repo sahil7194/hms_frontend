@@ -23,7 +23,8 @@ export function passwordStrength(pw: string): Strength {
 export type DeviceKind = 'monitor' | 'tablet' | 'phone';
 
 /** "Chrome 131 on Windows" from a user agent string. */
-export function describeUserAgent(ua: string): { name: string; kind: DeviceKind } {
+export function describeUserAgent(userAgent: string | null): { name: string; kind: DeviceKind } {
+  const ua = userAgent ?? '';
   const os = /iPad/.test(ua) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android'
     : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Unknown device';
   const m = /Edg\/(\d+)/.exec(ua) ?? /Firefox\/(\d+)/.exec(ua) ?? /Chrome\/(\d+)/.exec(ua);

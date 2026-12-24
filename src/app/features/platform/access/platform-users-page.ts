@@ -44,13 +44,6 @@ type Ask = { user: PlatformUser; kind: 'deactivate' | 'activate' | 'logout' | 'd
         }
       </div>
 
-      @if (resetLink(); as link) {
-        <div class="flex flex-wrap items-center gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
-          <app-icon name="mail" /><span class="flex-1">Dev only – the email isn’t really sent. Reset link for {{ link.email }}:</span>
-          <a [routerLink]="['/reset-password', link.token]" class="font-semibold underline">Open link</a>
-          <button type="button" class="opacity-70 hover:opacity-100" aria-label="Dismiss" (click)="resetLink.set(null)"><app-icon name="x" [size]="14" /></button>
-        </div>
-      }
       @if (error(); as msg) {
         <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
           <app-icon name="alert" /><span class="flex-1">{{ msg }}</span><button type="button" class="font-semibold underline" (click)="load()">Retry</button>
@@ -264,7 +257,6 @@ export class PlatformUsersPage {
   protected readonly sessions = signal<Omit<AuthSession, 'is_current'>[] | null>(null);
   protected readonly ask = signal<Ask | null>(null);
   protected readonly busy = signal(false);
-  protected readonly resetLink = signal<{ email: string; token: string } | null>(null);
 
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<PlatformUser | null>(null);
@@ -339,9 +331,8 @@ export class PlatformUsersPage {
       .sendResetLink(u.id)
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
-        next: (r) => {
+        next: () => {
           this.toasts.ok(`Password reset link sent to ${u.email}`);
-          if (r.meta?.dev_reset_token) this.resetLink.set({ email: u.email, token: r.meta.dev_reset_token });
           this.sel.set(null);
         },
         error: (e) => this.toasts.error(e),

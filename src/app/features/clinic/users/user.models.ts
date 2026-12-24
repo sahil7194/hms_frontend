@@ -19,7 +19,7 @@ export interface ClinicUser {
   updated_at: string;
   clinic: IdName;
   roles: RoleRef[];
-  doctor: IdName | null;
+  doctor?: IdName | null;
 }
 
 /** §A2.1 body (password: create only / optional on update). */

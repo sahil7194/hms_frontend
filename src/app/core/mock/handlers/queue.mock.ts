@@ -52,7 +52,7 @@ export function createToken(patientId: number, doctorId: number, priority = 0, a
 
 export const QUEUE_MOCKS: MockRoute[] = [
   {
-    method: 'GET', pattern: /^\/queue$/, scope: 'clinic', permission: 'queue.view',
+    method: 'GET', pattern: /^\/queue$/, permission: 'queue.view',
     handle: ({ req }) => {
       const doctor = db.doctors.find((d) => d.id === Number(q(req, 'doctor_id'))) ?? db.doctors[0];
       const date = q(req, 'date') || todayDmy();
@@ -64,7 +64,7 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/queue\/tokens$/, scope: 'clinic', permission: 'queue.view',
+    method: 'GET', pattern: /^\/queue\/tokens$/, permission: 'queue.view',
     handle: ({ req }) => {
       const patientId = Number(q(req, 'patient_id')) || null;
       const doctorId = Number(q(req, 'doctor_id')) || null;
@@ -79,14 +79,14 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/queue\/tokens\/(\d+)$/, scope: 'clinic', permission: 'queue.view',
+    method: 'GET', pattern: /^\/queue\/tokens\/(\d+)$/, permission: 'queue.view',
     handle: ({ params: [id] }) => {
       const t = db.queue.find((x) => x.id === +id);
       return t ? ok(withWait(t), 'token fetched') : notFound('token');
     },
   },
   {
-    method: 'POST', pattern: /^\/queue\/tokens$/, scope: 'clinic', permission: 'queue.manage',
+    method: 'POST', pattern: /^\/queue\/tokens$/, permission: 'queue.manage',
     handle: ({ req }) => {
       const { patient_id, doctor_id, priority = 0 } = body<{ patient_id?: number; doctor_id?: number; priority?: number }>(req);
       const errors: Record<string, string[]> = {};
@@ -99,7 +99,7 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/queue\/call-next$/, scope: 'clinic', permission: 'queue.call_next',
+    method: 'POST', pattern: /^\/queue\/call-next$/, permission: 'queue.call_next',
     handle: ({ req }) => {
       const { doctor_id } = body<{ doctor_id: number }>(req);
       const next = db.queue.filter((t) => t.doctor.id === doctor_id && t.queue_date === todayDmy() && t.status === 'waiting').sort(byQueueOrder)[0];
@@ -110,7 +110,7 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PATCH', pattern: /^\/queue\/tokens\/(\d+)\/status$/, scope: 'clinic', permission: ['queue.manage', 'queue.call_next'],
+    method: 'PATCH', pattern: /^\/queue\/tokens\/(\d+)\/status$/, permission: ['queue.manage', 'queue.call_next'],
     handle: ({ req, params: [id] }) => {
       const t = db.queue.find((x) => x.id === +id);
       if (!t) return notFound('token');
@@ -129,7 +129,7 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PATCH', pattern: /^\/queue\/tokens\/(\d+)\/priority$/, scope: 'clinic', permission: 'queue.manage',
+    method: 'PATCH', pattern: /^\/queue\/tokens\/(\d+)\/priority$/, permission: 'queue.manage',
     handle: ({ req, params: [id] }) => {
       const t = db.queue.find((x) => x.id === +id);
       if (!t) return notFound('token');
@@ -139,7 +139,7 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/queue\/display$/, scope: 'clinic', permission: 'queue.view',
+    method: 'GET', pattern: /^\/queue\/display$/, permission: 'queue.view',
     handle: ({ req }) => {
       const date = q(req, 'date') || todayDmy();
       const short = (n: string) => {
@@ -165,7 +165,7 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/queue\/counters$/, scope: 'clinic', permission: 'queue.view',
+    method: 'GET', pattern: /^\/queue\/counters$/, permission: 'queue.view',
     handle: ({ req }) => {
       const date = q(req, 'date') || todayDmy();
       const day = db.queue.filter((t) => t.queue_date === date);
@@ -183,7 +183,7 @@ export const QUEUE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PATCH', pattern: /^\/queue\/tokens\/(\d+)\/doctor$/, scope: 'clinic', permission: 'queue.manage',
+    method: 'PATCH', pattern: /^\/queue\/tokens\/(\d+)\/doctor$/, permission: 'queue.manage',
     handle: ({ req, params: [id] }) => {
       const t = db.queue.find((x) => x.id === +id);
       if (!t) return notFound('token');

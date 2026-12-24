@@ -1,14 +1,12 @@
 /**
- * In-memory tables for the mock API (one per contract table). Reset on page reload.
- * Handlers in ./handlers read and mutate these directly.
- * Everything here is fake demo data.
+ * In-memory tables for the modules the backend does not have yet (one per contract table).
+ * Handlers in ./handlers read and mutate these directly. Everything here is fake sample data.
  */
 import {
-  Appointment, AppointmentStatus, Clinic, ClinicSettings, Consultation, Doctor, DoctorLeave, DoctorSchedule,
+  Appointment, AppointmentStatus, ClinicSettings, Consultation, Doctor, DoctorLeave, DoctorSchedule,
   Gender, Medicine, Patient, PrescriptionItem, QueueStatus, QueueToken, Vitals,
 } from '../models';
 import { addDays, addMinutes, cmpDmy, isoOn, nowIso, toIso, todayDmy } from './kit';
-import { SEED_CLINICS } from './mock-db';
 
 const RECEPTION = { id: 22, name: 'Reception One' };
 const NURSE = { id: 23, name: 'Nurse One' };
@@ -31,29 +29,30 @@ const doctor = (d: Partial<Doctor> & Pick<Doctor, 'id' | 'name' | 'specializatio
   ...d,
 });
 
+// Ids match the doctors `make seed-demo` creates, so a doctor's real doctor_id finds their sample queue.
 const doctors: Doctor[] = [
-  doctor({ id: 4, name: 'Dr. Anil Mehta', specialization: 'General Physician', qualification: 'MBBS, MD', registration_number: 'MMC-123456', email: 'mehta@sunrise.in', user: { id: 21, name: 'Anil Mehta', email: 'anil.mehta@sunrise.test' } }),
-  doctor({ id: 5, name: 'Dr. Priya Shah', specialization: 'Paediatrician', qualification: 'MBBS, DCH', consultation_fee: 600, follow_up_fee: 250, email: 'priya@sunrise.in' }),
-  doctor({ id: 6, name: 'Dr. R. Iyer', specialization: 'Orthopaedic', qualification: 'MBBS, MS (Ortho)', consultation_fee: 800, follow_up_fee: 300, follow_up_days: 10 }),
-  doctor({ id: 7, name: 'Dr. S. Khan', specialization: 'Dermatologist', qualification: 'MBBS, DDVL', is_active: false }),
+  doctor({ id: 1, name: 'Dr. Anil Mehta', specialization: 'General Physician', qualification: 'MBBS, MD', registration_number: 'MMC-123456', email: 'mehta@sunrise.in', user: { id: 5, name: 'Dr. Anil Mehta', email: 'anil.mehta@sunrise.test' } }),
+  doctor({ id: 2, name: 'Dr. Priya Shah', specialization: 'Paediatrician', qualification: 'MBBS, DCH', consultation_fee: 600, follow_up_fee: 250, email: 'priya@sunrise.in' }),
+  doctor({ id: 3, name: 'Dr. R. Iyer', specialization: 'Orthopaedic', qualification: 'MBBS, MS (Ortho)', consultation_fee: 800, follow_up_fee: 300, follow_up_days: 10 }),
+  doctor({ id: 4, name: 'Dr. S. Khan', specialization: 'Dermatologist', qualification: 'MBBS, DDVL', is_active: false }),
 ];
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let scheduleId = 1;
 const schedules: DoctorSchedule[] = doctors.flatMap((d) =>
   [1, 2, 3, 4, 5, 6].flatMap((dow) => {
-    const rows: [string, string][] = d.id === 6 ? [['17:00', '20:00']] : dow === 6 ? [['09:00', '13:00']] : [['09:00', '13:00'], ['17:00', '20:00']];
+    const rows: [string, string][] = d.id === 3 ? [['17:00', '20:00']] : dow === 6 ? [['09:00', '13:00']] : [['09:00', '13:00'], ['17:00', '20:00']];
     return rows.map(([start_time, end_time]) => ({
       id: scheduleId++, doctor_id: d.id, day_of_week: dow as DoctorSchedule['day_of_week'], day_name: DAY_NAMES[dow],
-      start_time, end_time, slot_minutes: d.id === 6 ? 20 : null, effective_slot_minutes: d.id === 6 ? 20 : 15,
+      start_time, end_time, slot_minutes: d.id === 3 ? 20 : null, effective_slot_minutes: d.id === 3 ? 20 : 15,
       max_patients: null, is_active: true, created_at: '2026-12-01T10:00:00', updated_at: '2026-12-01T10:00:00',
     }));
   }),
 );
 
 const leaves: DoctorLeave[] = [
-  { id: 1, doctor_id: 4, leave_date: addDays(todayDmy(), 18), start_time: null, end_time: null, reason: 'Conference', created_at: CREATED, created_by: ADMIN },
-  { id: 2, doctor_id: 5, leave_date: addDays(todayDmy(), 3), start_time: '17:00', end_time: '20:00', reason: 'Personal', created_at: CREATED, created_by: ADMIN },
+  { id: 1, doctor_id: 1, leave_date: addDays(todayDmy(), 18), start_time: null, end_time: null, reason: 'Conference', created_at: CREATED, created_by: ADMIN },
+  { id: 2, doctor_id: 2, leave_date: addDays(todayDmy(), 3), start_time: '17:00', end_time: '20:00', reason: 'Personal', created_at: CREATED, created_by: ADMIN },
 ];
 
 // ── Patients ────────────────────────────────────────────
@@ -197,7 +196,7 @@ function addAppointment(a: Partial<Appointment> & { patientId: number; doctorId:
     id: 900 + appointments.length,
     appointment_date: a.date,
     start_time: a.time,
-    end_time: a.time ? addMinutes(a.time, d.id === 6 ? 20 : 15) : null,
+    end_time: a.time ? addMinutes(a.time, d.id === 3 ? 20 : 15) : null,
     type: a.type ?? 'new_visit',
     source: a.source ?? 'phone',
     status: a.status,
@@ -215,8 +214,8 @@ function addAppointment(a: Partial<Appointment> & { patientId: number; doctorId:
 // Past visits (patient history), oldest first.
 const today = todayDmy();
 [
-  [501, 4, -60, 0], [501, 4, -21, 1], [502, 4, -40, 2], [503, 6, -30, 3], [503, 6, -12, 3], [504, 4, -90, 5],
-  [504, 4, -30, 5], [506, 4, -14, 5], [510, 5, -9, 1], [517, 5, -5, 0], [512, 4, -45, 5], [508, 4, -3, 4],
+  [501, 1, -60, 0], [501, 1, -21, 1], [502, 1, -40, 2], [503, 3, -30, 3], [503, 3, -12, 3], [504, 1, -90, 5],
+  [504, 1, -30, 5], [506, 1, -14, 5], [510, 2, -9, 1], [517, 2, -5, 0], [512, 1, -45, 5], [508, 1, -3, 4],
 ].forEach(([pid, did, offset, dx], i) => {
   const date = addDays(today, offset);
   const appt = i % 2 === 0 ? addAppointment({ patientId: pid, doctorId: did, date, time: '10:00', status: 'completed', type: i % 4 === 0 ? 'follow_up' : 'new_visit' }) : undefined;
@@ -229,12 +228,12 @@ const at = (min: number) => toIso(new Date(opened + min * 60_000));
 
 const TODAY_QUEUE: { doctor: number; patients: number[]; statuses: QueueStatus[]; gap: number }[] = [
   {
-    doctor: 4,
+    doctor: 1,
     patients: [501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516],
     statuses: ['completed', 'completed', 'completed', 'completed', 'completed', 'skipped', 'completed', 'in_consultation', 'waiting', 'waiting', 'waiting', 'waiting', 'waiting', 'waiting', 'cancelled', 'waiting'],
     gap: 9,
   },
-  { doctor: 5, patients: [517, 510, 505, 502, 518, 514], statuses: ['completed', 'completed', 'called', 'waiting', 'waiting', 'waiting'], gap: 22 },
+  { doctor: 2, patients: [517, 510, 505, 502, 518, 514], statuses: ['completed', 'completed', 'called', 'waiting', 'waiting', 'waiting'], gap: 22 },
 ];
 
 let tokenId = 3001;
@@ -253,7 +252,7 @@ for (const block of TODAY_QUEUE) {
       : undefined;
     const started = status === 'completed' || status === 'in_consultation';
     const token: QueueToken = {
-      id: tokenId++, queue_date: today, token_number: i + 1, priority: block.doctor === 4 && i === 12 ? 10 : 0, status,
+      id: tokenId++, queue_date: today, token_number: i + 1, priority: block.doctor === 1 && i === 12 ? 10 : 0, status,
       patient: { id: p.id, patient_code: p.patient_code, full_name: p.full_name, age_years: p.age_years, gender: p.gender },
       doctor: { id: d.id, name: d.name }, appointment_id: appt?.id ?? null, consultation_id: null,
       checked_in_at: at(checkIn), called_at: started || status === 'skipped' || status === 'called' ? at(checkIn + 15) : null,
@@ -274,9 +273,9 @@ for (const block of TODAY_QUEUE) {
 
 // Upcoming bookings: later today and the next days.
 [
-  [517, 4, 0, '17:00', 'follow_up'], [518, 4, 0, '17:15', 'new_visit'], [503, 6, 0, '17:20', 'follow_up'], [506, 5, 0, '17:30', 'new_visit'],
-  [501, 4, 1, '09:15', 'follow_up'], [504, 4, 1, '09:30', 'follow_up'], [512, 4, 1, '10:00', 'new_visit'], [510, 5, 1, '11:00', 'follow_up'],
-  [507, 6, 2, '17:40', 'new_visit'], [509, 4, 2, '09:00', 'new_visit'], [515, 5, 3, '10:15', 'new_visit'], [516, 4, 5, '18:00', 'new_visit'],
+  [517, 1, 0, '17:00', 'follow_up'], [518, 1, 0, '17:15', 'new_visit'], [503, 3, 0, '17:20', 'follow_up'], [506, 2, 0, '17:30', 'new_visit'],
+  [501, 1, 1, '09:15', 'follow_up'], [504, 1, 1, '09:30', 'follow_up'], [512, 1, 1, '10:00', 'new_visit'], [510, 2, 1, '11:00', 'follow_up'],
+  [507, 3, 2, '17:40', 'new_visit'], [509, 1, 2, '09:00', 'new_visit'], [515, 2, 3, '10:15', 'new_visit'], [516, 1, 5, '18:00', 'new_visit'],
 ].forEach(([pid, did, offset, time, type], i) =>
   addAppointment({
     patientId: pid as number, doctorId: did as number, date: addDays(today, offset as number), time: time as string,
@@ -285,8 +284,8 @@ for (const block of TODAY_QUEUE) {
   }),
 );
 // A cancelled and a no-show from yesterday.
-addAppointment({ patientId: 513, doctorId: 4, date: addDays(today, -1), time: '11:00', status: 'no_show' });
-addAppointment({ patientId: 514, doctorId: 5, date: addDays(today, -1), time: '12:00', status: 'cancelled' });
+addAppointment({ patientId: 513, doctorId: 1, date: addDays(today, -1), time: '11:00', status: 'no_show' });
+addAppointment({ patientId: 514, doctorId: 2, date: addDays(today, -1), time: '12:00', status: 'cancelled' });
 
 const settings: ClinicSettings = {
   patient_code_prefix: 'P-',
@@ -300,7 +299,6 @@ const settings: ClinicSettings = {
 };
 
 const seeded = {
-  clinics: structuredClone(SEED_CLINICS) as Clinic[],
   doctors,
   schedules,
   leaves,
@@ -316,9 +314,9 @@ const seeded = {
 };
 
 // ── Persistence (dev only) ──────────────────────────────
-// Keeps demo changes across reloads and new tabs (e.g. the print view). Seeds are date-relative,
-// so saved data from another day is dropped. Clear with resetMockDb() or localStorage.
-const STORAGE_KEY = 'mock.db.v1';
+// Keeps changes across reloads and new tabs (e.g. the print view). Seeds are date-relative,
+// so saved data from another day is dropped. Clear by removing the key from localStorage.
+const STORAGE_KEY = 'mock.db.v2';
 const canStore = typeof localStorage !== 'undefined';
 
 function restore(): typeof seeded {
@@ -333,38 +331,7 @@ function restore(): typeof seeded {
 
 export const db = restore();
 
-/** Other mock state that should survive reloads (users, roles, sessions…), keyed `mock.<key>.v1`. */
-const kept = new Map<string, unknown>();
-
-/** Restores `seed` from today's saved copy and saves it with every write. Mutate the returned value in place. */
-export function keep<T extends object>(key: string, seed: T): T {
-  const k = `mock.${key}.v1`;
-  let value = seed;
-  if (canStore) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(k) ?? 'null') as { day: string; data: T } | null;
-      if (saved?.day === todayDmy()) value = saved.data;
-    } catch {
-      /* corrupt → seed */
-    }
-  }
-  kept.set(k, value);
-  return value;
-}
-
 /** Called by the mock interceptor after every write. */
 export function persistMockDb(): void {
-  if (!canStore) return;
-  const day = todayDmy();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ day, data: db }));
-  for (const [k, data] of kept) localStorage.setItem(k, JSON.stringify({ day, data }));
-}
-
-/** Drops every saved mock change (db, users, sessions, passwords) and reloads with fresh seed data. */
-export function resetMockDb(): void {
-  if (canStore) {
-    for (const k of Object.keys(localStorage)) if (k.startsWith('mock.')) localStorage.removeItem(k);
-    localStorage.removeItem('clinic.session');
-  }
-  location.reload();
+  if (canStore) localStorage.setItem(STORAGE_KEY, JSON.stringify({ day: todayDmy(), data: db }));
 }

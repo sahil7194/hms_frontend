@@ -128,7 +128,7 @@ const consultationsOf = (id: number) =>
 
 export const PATIENT_MOCKS: MockRoute[] = [
   {
-    method: 'GET', pattern: /^\/patients\/by-code\/([^/]+)$/, scope: 'clinic', permission: 'patient.view',
+    method: 'GET', pattern: /^\/patients\/by-code\/([^/]+)$/, permission: 'patient.view',
     handle: (ctx) => {
       const code = decodeURIComponent(ctx.params[0]).toLowerCase();
       const p = db.patients.find((x) => x.patient_code.toLowerCase() === code);
@@ -136,7 +136,7 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/patients\/(\d+)\/consultations$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/patients\/(\d+)\/consultations$/, permission: 'consultation.view',
     handle: (ctx) => {
       const p = findPatient(ctx);
       if (!p) return notFound('patient');
@@ -145,7 +145,7 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/patients\/(\d+)\/appointments$/, scope: 'clinic', permission: 'appointment.view',
+    method: 'GET', pattern: /^\/patients\/(\d+)\/appointments$/, permission: 'appointment.view',
     handle: (ctx) => {
       const p = findPatient(ctx);
       if (!p) return notFound('patient');
@@ -157,7 +157,7 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/patients\/(\d+)\/vitals$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/patients\/(\d+)\/vitals$/, permission: 'consultation.view',
     handle: (ctx) => {
       const p = findPatient(ctx);
       if (!p) return notFound('patient');
@@ -169,7 +169,7 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/patients\/(\d+)\/prescriptions$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/patients\/(\d+)\/prescriptions$/, permission: 'consultation.view',
     handle: (ctx) => {
       const p = findPatient(ctx);
       if (!p) return notFound('patient');
@@ -180,14 +180,14 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/patients\/(\d+)$/, scope: 'clinic', permission: 'patient.view',
+    method: 'GET', pattern: /^\/patients\/(\d+)$/, permission: 'patient.view',
     handle: (ctx) => {
       const p = findPatient(ctx);
       return p ? ok(detail(p), 'patient fetched') : notFound('patient');
     },
   },
   {
-    method: 'GET', pattern: /^\/patients$/, scope: 'clinic', permission: 'patient.view',
+    method: 'GET', pattern: /^\/patients$/, permission: 'patient.view',
     handle: ({ req }) => {
       const search = q(req, 'search');
       const gender = q(req, 'gender');
@@ -199,7 +199,7 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/patients$/, scope: 'clinic', permission: 'patient.create',
+    method: 'POST', pattern: /^\/patients$/, permission: 'patient.create',
     handle: ({ req, user }) => {
       const r = parseInput(body(req));
       if ('errors' in r) return invalid(r.errors);
@@ -221,7 +221,7 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PUT', pattern: /^\/patients\/(\d+)$/, scope: 'clinic', permission: 'patient.update',
+    method: 'PUT', pattern: /^\/patients\/(\d+)$/, permission: 'patient.update',
     handle: (ctx) => {
       const p = findPatient(ctx);
       if (!p) return notFound('patient');
@@ -233,7 +233,7 @@ export const PATIENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'DELETE', pattern: /^\/patients\/(\d+)$/, scope: 'clinic', permission: 'patient.delete',
+    method: 'DELETE', pattern: /^\/patients\/(\d+)$/, permission: 'patient.delete',
     handle: (ctx) => {
       const p = findPatient(ctx);
       if (!p) return notFound('patient');

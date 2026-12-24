@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap, timeout } from 'rxjs';
 import { environment } from '../environment';
 import { ApiResponse, AuthUser, LoginRequest, LoginResponse, TokenPair } from '../models';
 
@@ -61,7 +61,10 @@ export class AuthService {
   refresh(): Observable<string> {
     const s = this.session();
     if (!s) throw new Error('no session');
-    this.refreshing ??= this.http.post<ApiResponse<TokenPair>>(`${this.api}/auth/refresh`, { refresh_token: s.refresh_token }).pipe(
+    // Another tab may have rotated the token already; ours would then be refused and sign everyone out.
+    const saved = this.restore();
+    const refresh_token = saved?.user.id === s.user.id ? saved.refresh_token : s.refresh_token;
+    this.refreshing ??= this.http.post<ApiResponse<TokenPair>>(`${this.api}/auth/refresh`, { refresh_token }).pipe(
       map((r) => r.data),
       tap((t) => {
         const cur = this.session();
@@ -86,11 +89,18 @@ export class AuthService {
     });
   }
 
+  /**
+   * §A1.3 — the session stays until the server answers, so an expired access token is refreshed first and the server
+   * session really ends. No refresh_token in the body: that refresh rotates it; without one the API ends the current session.
+   */
   logout(): void {
-    const s = this.session();
-    if (s) this.http.post(`${this.api}/auth/logout`, { refresh_token: s.refresh_token }).subscribe({ error: () => {} });
-    this.persist(null);
-    this.router.navigateByUrl('/login');
+    this.http
+      .post(`${this.api}/auth/logout`, {})
+      .pipe(timeout(3000), catchError(() => of(null)))
+      .subscribe(() => {
+        this.persist(null);
+        this.router.navigateByUrl('/login');
+      });
   }
 
   /** Drop the session locally (token rejected) and send the user to sign in, keeping where they were. */

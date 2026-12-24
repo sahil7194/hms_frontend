@@ -101,7 +101,7 @@ const find = (id: string) => db.appointments.find((a) => a.id === +id);
 
 export const APPOINTMENT_MOCKS: MockRoute[] = [
   {
-    method: 'GET', pattern: /^\/doctors\/(\d+)\/slots$/, scope: 'clinic', permission: ['appointment.view', 'queue.manage'],
+    method: 'GET', pattern: /^\/doctors\/(\d+)\/slots$/, permission: ['appointment.view', 'queue.manage'],
     handle: ({ req, params: [id] }) => {
       const d = db.doctors.find((x) => x.id === +id);
       if (!d) return notFound('doctor');
@@ -111,7 +111,7 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/appointments\/calendar$/, scope: 'clinic', permission: 'appointment.view',
+    method: 'GET', pattern: /^\/appointments\/calendar$/, permission: 'appointment.view',
     handle: ({ req }) => {
       const from = q(req, 'from');
       const to = q(req, 'to');
@@ -129,7 +129,7 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/appointments$/, scope: 'clinic', permission: 'appointment.view',
+    method: 'GET', pattern: /^\/appointments$/, permission: 'appointment.view',
     handle: ({ req }) => {
       const date = q(req, 'date');
       const from = q(req, 'from');
@@ -154,14 +154,14 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/appointments\/(\d+)$/, scope: 'clinic', permission: 'appointment.view',
+    method: 'GET', pattern: /^\/appointments\/(\d+)$/, permission: 'appointment.view',
     handle: ({ params: [id] }) => {
       const a = find(id);
       return a ? ok(a, 'appointment fetched') : notFound('appointment');
     },
   },
   {
-    method: 'POST', pattern: /^\/appointments$/, scope: 'clinic', permission: 'appointment.create',
+    method: 'POST', pattern: /^\/appointments$/, permission: 'appointment.create',
     handle: ({ req, user }) => {
       const input = body<Partial<AppointmentInput>>(req);
       const v = validate(input, null);
@@ -182,7 +182,7 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PUT', pattern: /^\/appointments\/(\d+)$/, scope: 'clinic', permission: 'appointment.update',
+    method: 'PUT', pattern: /^\/appointments\/(\d+)$/, permission: 'appointment.update',
     handle: ({ req, params: [id] }) => {
       const a = find(id);
       if (!a) return notFound('appointment');
@@ -202,7 +202,7 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/appointments\/(\d+)\/cancel$/, scope: 'clinic', permission: 'appointment.cancel',
+    method: 'POST', pattern: /^\/appointments\/(\d+)\/cancel$/, permission: 'appointment.cancel',
     handle: ({ req, params: [id] }) => {
       const a = find(id);
       if (!a) return notFound('appointment');
@@ -220,7 +220,7 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/appointments\/(\d+)\/no-show$/, scope: 'clinic', permission: 'appointment.update',
+    method: 'POST', pattern: /^\/appointments\/(\d+)\/no-show$/, permission: 'appointment.update',
     handle: ({ params: [id] }) => {
       const a = find(id);
       if (!a) return notFound('appointment');
@@ -230,7 +230,7 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/appointments\/(\d+)\/check-in$/, scope: 'clinic', permission: 'queue.manage',
+    method: 'POST', pattern: /^\/appointments\/(\d+)\/check-in$/, permission: 'queue.manage',
     handle: ({ req, params: [id] }) => {
       const a = find(id);
       if (!a) return notFound('appointment');
@@ -245,7 +245,7 @@ export const APPOINTMENT_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'DELETE', pattern: /^\/appointments\/(\d+)$/, scope: 'clinic', permission: 'appointment.cancel',
+    method: 'DELETE', pattern: /^\/appointments\/(\d+)$/, permission: 'appointment.cancel',
     handle: ({ params: [id] }) => {
       const a = find(id);
       if (!a) return notFound('appointment');

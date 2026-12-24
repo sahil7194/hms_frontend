@@ -19,7 +19,7 @@
           <app-status-badge [status]="c.status" />
         </div>
         <p class="mt-0.5 text-sm text-muted">
-          <span class="font-mono">{{ c.slug }}</span> · {{ c.org_type === 'clinic' ? 'Clinic' : 'Small hospital' }} · {{ c.city }} · onboarded {{ stampDate(c.created_at) }}
+          <span class="font-mono">{{ c.slug }}</span> · {{ c.org_type === 'clinic' ? 'Clinic' : 'Small hospital' }} @if (c.city) { · {{ c.city }} } · onboarded {{ stampDate(c.created_at) }}
         </p>
       </div>
       @if (canUpdate) {
@@ -68,11 +68,11 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div class="card p-4">
             <p class="text-[13px] text-muted">Users</p>
-            <p class="text-[26px] font-bold tabular-nums">{{ c.stats.users }} <span class="text-base font-medium text-muted">/ {{ c.limits?.max_users ?? '∞' }}</span></p>
+            <p class="text-[26px] font-bold tabular-nums">{{ c.stats.users }} @if (current(); as s) { <span class="text-base font-medium text-muted">/ {{ s.max_users ?? '∞' }}</span> }</p>
           </div>
           <div class="card p-4">
             <p class="text-[13px] text-muted">Active doctors</p>
-            <p class="text-[26px] font-bold tabular-nums">{{ c.stats.doctors }} <span class="text-base font-medium text-muted">/ {{ c.limits?.max_doctors ?? '∞' }}</span></p>
+            <p class="text-[26px] font-bold tabular-nums">{{ c.stats.doctors }} @if (current(); as s) { <span class="text-base font-medium text-muted">/ {{ s.max_doctors ?? '∞' }}</span> }</p>
           </div>
           <div class="card p-4">
             <p class="text-[13px] text-muted">Patients</p>
@@ -114,30 +114,16 @@
           <section class="card p-5">
             <h2 class="text-base font-semibold">Profile</h2>
             <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
-              <dt class="text-muted">Email</dt><dd class="break-all">{{ c.email }}</dd>
+              <dt class="text-muted">Email</dt><dd class="break-all">{{ c.email ?? '—' }}</dd>
               <dt class="text-muted">Phone</dt><dd>{{ prettyPhone(c.phone_number) }}</dd>
-              <dt class="text-muted">Address</dt><dd>{{ c.address }}, {{ c.city }}, {{ c.state }} {{ c.pin_code }}</dd>
+              <dt class="text-muted">Address</dt><dd>{{ addressLine(c) }}</dd>
               <dt class="text-muted">GSTIN</dt><dd class="font-mono">{{ c.gstin ?? '—' }}</dd>
               <dt class="text-muted">Timezone</dt><dd>{{ c.timezone }}</dd>
-              <dt class="text-muted">Clinic admin</dt><dd>@if (c.admin; as a) { {{ a.name }} · {{ a.email }} } @else { — }</dd>
+              <dt class="text-muted">Clinic admin</dt><dd>@if (admin(); as a) { {{ a.name }} · {{ a.email }} } @else { — }</dd>
             </dl>
           </section>
         </div>
 
-        @if (c.status_history.length) {
-          <section class="card p-5">
-            <h2 class="text-base font-semibold">Status history</h2>
-            <ul class="mt-3 flex flex-col gap-3">
-              @for (h of c.status_history; track $index) {
-                <li class="flex flex-wrap items-baseline gap-x-2 text-sm">
-                  <app-status-badge [status]="h.to" />
-                  <span class="text-muted">{{ stamp(h.at) }} · {{ h.by }}</span>
-                  @if (h.reason) { <span class="w-full text-ink sm:w-auto">– {{ h.reason }}</span> }
-                </li>
-              }
-            </ul>
-          </section>
-        }
       }
 
       @case ('subscriptions') {

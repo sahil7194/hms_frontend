@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 import { environment } from '../environment';
 import { ApiResponse, Clinic, ClinicCreateInput, ClinicDetail, ClinicFilters, ClinicStatus, ClinicUpdateInput, RoleRef } from '../models';
 import { toParams } from './params';
@@ -19,7 +19,16 @@ export interface PlatformUser {
   roles: RoleRef[];
 }
 
-/** §B1 clinics (SSS). */
+/**
+ * The API reports a half-finished onboarding only as status = provisioning. Setup runs inside the request, so
+ * such a clinic is one whose schema step failed: roles, subscription and admin are saved before it.
+ */
+const toDetail = (c: Omit<ClinicDetail, 'provisioning'>): ClinicDetail => ({
+  ...c,
+  provisioning: c.status === 'provisioning' ? { done: ['seed_roles', 'start_subscription', 'create_admin'], failed_step: 'create_schema' } : null,
+});
+
+/** §B1 clinics (SSS). Writes answer without `stats`, so they are followed by a read of the full detail. */
 @Injectable({ providedIn: 'root' })
 export class PlatformClinicsService {
   private readonly http = inject(HttpClient);
@@ -30,23 +39,23 @@ export class PlatformClinicsService {
   }
 
   get(id: number): Observable<ClinicDetail> {
-    return this.http.get<ApiResponse<ClinicDetail>>(`${this.base}/${id}`).pipe(map((r) => r.data));
+    return this.http.get<ApiResponse<Omit<ClinicDetail, 'provisioning'>>>(`${this.base}/${id}`).pipe(map((r) => toDetail(r.data)));
   }
 
   create(body: ClinicCreateInput): Observable<ClinicDetail> {
-    return this.http.post<ApiResponse<ClinicDetail>>(this.base, body).pipe(map((r) => r.data));
+    return this.http.post<ApiResponse<Clinic>>(this.base, body).pipe(switchMap((r) => this.get(r.data.id)));
   }
 
   update(id: number, body: ClinicUpdateInput): Observable<ClinicDetail> {
-    return this.http.put<ApiResponse<ClinicDetail>>(`${this.base}/${id}`, body).pipe(map((r) => r.data));
+    return this.http.put<ApiResponse<Clinic>>(`${this.base}/${id}`, body).pipe(switchMap(() => this.get(id)));
   }
 
-  setStatus(id: number, status: ClinicStatus, reason?: string): Observable<ApiResponse<ClinicDetail>> {
-    return this.http.patch<ApiResponse<ClinicDetail>>(`${this.base}/${id}/status`, { status, reason });
+  setStatus(id: number, status: ClinicStatus, reason?: string): Observable<ClinicDetail> {
+    return this.http.patch<ApiResponse<Clinic>>(`${this.base}/${id}/status`, { status, reason }).pipe(switchMap(() => this.get(id)));
   }
 
   retryProvisioning(id: number): Observable<ClinicDetail> {
-    return this.http.post<ApiResponse<ClinicDetail>>(`${this.base}/${id}/retry-provisioning`, {}).pipe(map((r) => r.data));
+    return this.http.post<ApiResponse<Clinic>>(`${this.base}/${id}/retry-provisioning`, {}).pipe(switchMap(() => this.get(id)));
   }
 
   remove(id: number): Observable<unknown> {

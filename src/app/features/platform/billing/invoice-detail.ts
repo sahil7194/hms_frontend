@@ -14,7 +14,7 @@ import { Modal } from '../../../shared/ui/modal';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { ToastService } from '../../../shared/ui/toast';
 import { stamp } from '../../../shared/util/account';
-import { dmyToInput, inputToDmy, inr } from '../../../shared/util/format';
+import { addressLine, dmyToInput, inputToDmy, inr } from '../../../shared/util/format';
 import { GATEWAY_LABEL, MODE_LABEL } from '../shared/billing-util';
 import { isOverdue } from './invoices-page';
 
@@ -40,6 +40,7 @@ export class PlatformInvoiceDetailPage {
   private readonly auth = inject(AuthService);
   private readonly toasts = inject(ToastService);
 
+  protected readonly addressLine = addressLine;
   protected readonly inr = inr;
   protected readonly stamp = stamp;
   protected readonly modeLabel = MODE_LABEL;

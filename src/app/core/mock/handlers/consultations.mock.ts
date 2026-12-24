@@ -137,7 +137,7 @@ function inRange(date: string | null, from: string, to: string) {
 export const CONSULTATION_MOCKS: MockRoute[] = [
   // ── by token ──
   {
-    method: 'GET', pattern: /^\/queue\/tokens\/(\d+)\/consultation$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/queue\/tokens\/(\d+)\/consultation$/, permission: 'consultation.view',
     handle: ({ params: [id] }) => {
       const c = db.consultations.find((x) => x.queue_token?.id === +id);
       return c ? ok(c, 'consultation fetched') : fail(404, 'NOT_FOUND', 'no consultation for this token');
@@ -145,7 +145,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
   },
   // ── follow-ups (before /:id) ──
   {
-    method: 'GET', pattern: /^\/consultations\/follow-ups$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/consultations\/follow-ups$/, permission: 'consultation.view',
     handle: ({ req }) => {
       const from = q(req, 'from') || todayDmy();
       const to = q(req, 'to') || addDays(from, 7);
@@ -159,7 +159,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
   },
   // ── list ──
   {
-    method: 'GET', pattern: /^\/consultations$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/consultations$/, permission: 'consultation.view',
     handle: ({ req }) => {
       const doctorId = Number(q(req, 'doctor_id')) || null;
       const patientId = Number(q(req, 'patient_id')) || null;
@@ -186,19 +186,19 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
   },
   // ── print (HTML print view is used instead) ──
   {
-    method: 'GET', pattern: /^\/consultations\/(\d+)\/prescription\.pdf$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/consultations\/(\d+)\/prescription\.pdf$/, permission: 'consultation.view',
     handle: ({ params: [id] }) => (find(id) ? ok(null, 'use the print view') : missing()),
   },
   // ── vitals ──
   {
-    method: 'GET', pattern: /^\/consultations\/(\d+)\/vitals$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/consultations\/(\d+)\/vitals$/, permission: 'consultation.view',
     handle: ({ params: [id] }) => {
       const c = find(id);
       return c ? ok(c.vitals, 'vitals fetched') : missing();
     },
   },
   {
-    method: 'PUT', pattern: /^\/consultations\/(\d+)\/vitals$/, scope: 'clinic', permission: 'vitals.record',
+    method: 'PUT', pattern: /^\/consultations\/(\d+)\/vitals$/, permission: 'vitals.record',
     handle: (ctx) => {
       const c = find(ctx.params[0]);
       if (!c) return missing();
@@ -213,7 +213,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
   },
   // ── prescription items (order + item routes before the collection) ──
   {
-    method: 'PATCH', pattern: /^\/consultations\/(\d+)\/prescription-items\/order$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'PATCH', pattern: /^\/consultations\/(\d+)\/prescription-items\/order$/, permission: 'consultation.update',
     handle: ({ req, params: [id] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -227,7 +227,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PUT', pattern: /^\/consultations\/(\d+)\/prescription-items\/(\d+)$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'PUT', pattern: /^\/consultations\/(\d+)\/prescription-items\/(\d+)$/, permission: 'consultation.update',
     handle: ({ req, params: [id, itemId] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -244,7 +244,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'DELETE', pattern: /^\/consultations\/(\d+)\/prescription-items\/(\d+)$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'DELETE', pattern: /^\/consultations\/(\d+)\/prescription-items\/(\d+)$/, permission: 'consultation.update',
     handle: ({ params: [id, itemId] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -258,14 +258,14 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/consultations\/(\d+)\/prescription-items$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/consultations\/(\d+)\/prescription-items$/, permission: 'consultation.view',
     handle: ({ params: [id] }) => {
       const c = find(id);
       return c ? ok(sorted(c.prescription_items ?? []), 'items fetched') : missing();
     },
   },
   {
-    method: 'PUT', pattern: /^\/consultations\/(\d+)\/prescription-items$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'PUT', pattern: /^\/consultations\/(\d+)\/prescription-items$/, permission: 'consultation.update',
     handle: ({ req, params: [id] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -279,7 +279,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/consultations\/(\d+)\/prescription-items$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'POST', pattern: /^\/consultations\/(\d+)\/prescription-items$/, permission: 'consultation.update',
     handle: ({ req, params: [id] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -295,7 +295,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/consultations\/(\d+)\/copy-prescription$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'POST', pattern: /^\/consultations\/(\d+)\/copy-prescription$/, permission: 'consultation.update',
     handle: ({ req, params: [id] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -311,7 +311,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
   },
   // ── lifecycle ──
   {
-    method: 'POST', pattern: /^\/consultations\/(\d+)\/complete$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'POST', pattern: /^\/consultations\/(\d+)\/complete$/, permission: 'consultation.update',
     handle: ({ params: [id] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -335,7 +335,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/consultations\/(\d+)\/cancel$/, scope: 'clinic', permission: 'consultation.cancel',
+    method: 'POST', pattern: /^\/consultations\/(\d+)\/cancel$/, permission: 'consultation.cancel',
     handle: ({ req, params: [id] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -349,7 +349,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/consultations\/(\d+)$/, scope: 'clinic', permission: 'consultation.view',
+    method: 'GET', pattern: /^\/consultations\/(\d+)$/, permission: 'consultation.view',
     handle: ({ params: [id] }) => {
       const c = find(id);
       if (!c) return missing();
@@ -358,7 +358,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PUT', pattern: /^\/consultations\/(\d+)$/, scope: 'clinic', permission: 'consultation.update',
+    method: 'PUT', pattern: /^\/consultations\/(\d+)$/, permission: 'consultation.update',
     handle: (ctx) => {
       const c = find(ctx.params[0]);
       if (!c) return missing();
@@ -376,7 +376,7 @@ export const CONSULTATION_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'POST', pattern: /^\/consultations$/, scope: 'clinic', permission: 'consultation.create',
+    method: 'POST', pattern: /^\/consultations$/, permission: 'consultation.create',
     handle: ({ req, user }) => {
       const tokenId = Number(body<{ queue_token_id?: number }>(req).queue_token_id);
       if (!tokenId) return invalid({ queue_token_id: ['queue_token_id is required'] });

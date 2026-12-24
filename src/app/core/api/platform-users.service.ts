@@ -3,7 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../environment';
 import { ApiResponse, AuthSession } from '../models';
-import { DevResetMeta } from './account.service';
 import { toParams } from './params';
 import { PlatformUser } from './platform-clinics.service';
 
@@ -11,7 +10,7 @@ export interface PlatformUserFilters {
   search?: string;
   is_active?: 'true' | 'false' | '';
   role_id?: number | '';
-  /** Mock extension: platform (clinic = null) or clinic staff. */
+  /** platform (clinic = null) or clinic staff. */
   scope?: 'platform' | 'clinic' | '';
   clinic_id?: number | '';
   page?: number;
@@ -54,7 +53,7 @@ export class PlatformUsersService {
   revokeSessions(id: number): Observable<string> {
     return this.http.delete<ApiResponse<{ revoked: number }>>(`${this.base}/${id}/sessions`).pipe(map((r) => r.message));
   }
-  sendResetLink(id: number): Observable<ApiResponse<null> & { meta?: DevResetMeta }> {
-    return this.http.post<ApiResponse<null> & { meta?: DevResetMeta }>(`${this.base}/${id}/send-reset-link`, {});
+  sendResetLink(id: number): Observable<string> {
+    return this.http.post<ApiResponse<null>>(`${this.base}/${id}/send-reset-link`, {}).pipe(map((r) => r.message));
   }
 }

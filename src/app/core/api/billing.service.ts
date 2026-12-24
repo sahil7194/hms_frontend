@@ -33,7 +33,7 @@ export class BillingService {
     return this.http.get<ApiResponse<Invoice>>(`${this.base}/clinic/invoices/${id}`).pipe(map((r) => r.data));
   }
 
-  /** application/pdf (§B4.3). The mock has no PDF, so callers fall back to the print view. */
+  /** application/pdf (§B4.3). Callers fall back to the print view if it fails. */
   invoicePdf(id: number): Observable<Blob> {
     return this.http.get(`${this.base}/clinic/invoices/${id}/pdf`, { responseType: 'blob' });
   }

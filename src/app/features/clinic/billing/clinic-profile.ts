@@ -10,7 +10,7 @@ import { FieldError } from '../../../shared/ui/field-error';
 import { Icon } from '../../../shared/ui/icon';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { ToastService } from '../../../shared/ui/toast';
-import { humanize, prettyPhone } from '../../../shared/util/format';
+import { addressLine, humanize, prettyPhone } from '../../../shared/util/format';
 
 const E164 = /^\+[1-9]\d{7,14}$/;
 const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -48,6 +48,7 @@ export class ClinicProfile {
   });
 
   protected readonly humanize = humanize;
+  protected readonly addressLine = addressLine;
   protected readonly prettyPhone = prettyPhone;
 
   constructor() {
@@ -89,8 +90,8 @@ export class ClinicProfile {
   private fill(c: Clinic): void {
     this.clinic.set(c);
     this.form.reset({
-      name: c.name, email: c.email, phone_number: c.phone_number, address: c.address, city: c.city, state: c.state,
-      pin_code: c.pin_code, gstin: c.gstin ?? '', timezone: c.timezone,
+      name: c.name, email: c.email ?? '', phone_number: c.phone_number ?? '', address: c.address ?? '', city: c.city ?? '', state: c.state ?? '',
+      pin_code: c.pin_code ?? '', gstin: c.gstin ?? '', timezone: c.timezone,
     });
   }
 }

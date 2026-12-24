@@ -75,7 +75,7 @@ import { matchPassword } from '../auth/reset-password';
           <div>
             <h2 id="dev-h" class="text-base font-semibold">Signed-in devices</h2>
             <p class="mt-0.5 text-[13px] text-muted">
-              @if (sessions(); as s) { {{ s.length }} active session{{ s.length === 1 ? '' : 's' }} · each lasts 7 days } @else { Loading… }
+              @if (sessions(); as s) { {{ s.length }} active session{{ s.length === 1 ? '' : 's' }} } @else { Loading… }
             </p>
           </div>
           <button type="button" class="btn-outline" (click)="confirmAll.set(true)" [disabled]="!others()">Log out all other devices</button>

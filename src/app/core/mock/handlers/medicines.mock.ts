@@ -35,7 +35,7 @@ function apply(m: Medicine, b: Partial<MedicineInput>): void {
 
 export const MEDICINE_MOCKS: MockRoute[] = [
   {
-    method: 'GET', pattern: /^\/medicines$/, scope: 'clinic', permission: 'medicine.view',
+    method: 'GET', pattern: /^\/medicines$/, permission: 'medicine.view',
     handle: ({ req }) => {
       const s = q(req, 'search').trim().toLowerCase();
       const active = q(req, 'is_active');
@@ -50,14 +50,14 @@ export const MEDICINE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'GET', pattern: /^\/medicines\/(\d+)$/, scope: 'clinic', permission: 'medicine.view',
+    method: 'GET', pattern: /^\/medicines\/(\d+)$/, permission: 'medicine.view',
     handle: ({ params: [id] }) => {
       const m = db.medicines.find((x) => x.id === +id);
       return m ? ok(m, 'medicine fetched') : notFound('medicine');
     },
   },
   {
-    method: 'POST', pattern: /^\/medicines$/, scope: 'clinic', permission: 'medicine.create',
+    method: 'POST', pattern: /^\/medicines$/, permission: 'medicine.create',
     handle: ({ req }) => {
       const b = body<Partial<MedicineInput>>(req);
       const e = validate(b);
@@ -71,7 +71,7 @@ export const MEDICINE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'PUT', pattern: /^\/medicines\/(\d+)$/, scope: 'clinic', permission: 'medicine.update',
+    method: 'PUT', pattern: /^\/medicines\/(\d+)$/, permission: 'medicine.update',
     handle: ({ req, params: [id] }) => {
       const m = db.medicines.find((x) => x.id === +id);
       if (!m) return notFound('medicine');
@@ -84,7 +84,7 @@ export const MEDICINE_MOCKS: MockRoute[] = [
     },
   },
   {
-    method: 'DELETE', pattern: /^\/medicines\/(\d+)$/, scope: 'clinic', permission: 'medicine.update',
+    method: 'DELETE', pattern: /^\/medicines\/(\d+)$/, permission: 'medicine.update',
     handle: ({ params: [id] }) => {
       const m = db.medicines.find((x) => x.id === +id);
       if (!m) return notFound('medicine');

@@ -26,7 +26,7 @@
             <span class="text-xs font-semibold tracking-[0.06em] text-muted uppercase">Billed to</span>
             <span class="text-base font-semibold">{{ i.billing_name }}</span>
             @if (i.billing_gstin) { <span class="text-sm text-muted">GSTIN {{ i.billing_gstin }}</span> }
-            @if (clinic(); as c) { <span class="text-sm text-muted">{{ c.address }}, {{ c.city }} {{ c.pin_code }}</span> }
+            @if (clinic(); as c) { <span class="text-sm text-muted">{{ addressLine(c) }}</span> }
           </div>
           <dl class="grid grid-cols-[auto_auto] content-start gap-x-5 gap-y-1 text-sm">
             <dt class="text-muted">Issued</dt><dd class="font-medium tabular-nums">{{ i.issued_at ? isoDate(i.issued_at) + ', ' + i.issued_at.slice(11, 16) : '—' }}</dd>
@@ -76,7 +76,7 @@
               <app-status-badge [status]="p.payment_status" />
             </div>
             <span class="text-[13px] text-muted">
-              {{ humanize(p.payment_mode) }} · {{ p.gateway === 'manual' ? 'manual' : humanize(p.gateway) }}@if (p.gateway_ref) { · <span class="font-mono">{{ p.gateway_ref }}</span> }
+              {{ humanize(p.payment_mode) }} · {{ !p.gateway || p.gateway === 'manual' ? 'manual' : humanize(p.gateway) }}@if (p.gateway_ref) { · <span class="font-mono">{{ p.gateway_ref }}</span> }
               · {{ isoDate(p.paid_at ?? p.created_at) }} {{ (p.paid_at ?? p.created_at).slice(11, 16) }}
             </span>
           </div>

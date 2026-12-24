@@ -42,3 +42,8 @@ export const prettyPhone = (e164: string | null | undefined) =>
 
 export const initials = (name: string) =>
   name.replace(/^Dr\.?\s+/, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
+/** "12, MG Road, Pune, Maharashtra 411001", skipping empty parts. */
+export const joinParts = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(', ') || '—';
+export const addressLine = (c: { address: string | null; city: string | null; state: string | null; pin_code: string | null }) =>
+  joinParts(c.address, [[c.city, c.state].filter(Boolean).join(', '), c.pin_code].filter(Boolean).join(' '));

@@ -22,7 +22,7 @@ export interface InvoiceFilters {
   status?: InvoiceStatus | '';
   from?: string;
   to?: string;
-  /** Mock extension: issued / partially paid past the due date. */
+  /** Issued / partially paid past the due date. */
   overdue?: boolean | '';
   page?: number;
   per_page?: number;

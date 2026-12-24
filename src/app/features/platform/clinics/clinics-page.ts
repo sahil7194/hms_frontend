@@ -13,6 +13,7 @@ import { Clinic, ClinicStatus, OrgType, PageMeta } from '../../../core/models';
 import { Icon } from '../../../shared/ui/icon';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog';
+import { joinParts } from '../../../shared/util/format';
 
 const ORG_LABEL: Record<OrgType, string> = { clinic: 'Clinic', small_hospital: 'Small hospital' };
 
@@ -48,6 +49,7 @@ export class ClinicsPage {
   protected readonly error = signal<string | null>(null);
   protected readonly menuFor = signal<number | null>(null);
 
+  protected readonly joinParts = joinParts;
   protected readonly orgLabel = ORG_LABEL;
   protected readonly kpis = computed(() => {
     const list = this.all();
@@ -143,11 +145,11 @@ export class ClinicsPage {
     this.busy.set(true);
     this.api.setStatus(c.id, status, reason || undefined).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: (r) => {
-        const patch = (list: Clinic[]) => list.map((x) => (x.id === c.id ? r.data : x));
+        const patch = (list: Clinic[]) => list.map((x) => (x.id === c.id ? r : x));
         this.rows.update(patch);
         this.all.update(patch);
         this.pending.set(null);
-        this.toasts.ok(`${c.name}: ${r.message}`);
+        this.toasts.ok(`${c.name} ${status === 'active' ? 'reactivated' : status}`);
       },
       error: (e) => this.toasts.error(e),
     });

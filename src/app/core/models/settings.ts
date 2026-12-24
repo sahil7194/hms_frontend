@@ -11,7 +11,10 @@ export interface ClinicSettingsInput {
   prescription_footer: string;
 }
 
-export interface ClinicSettings extends ClinicSettingsInput {
+export interface ClinicSettings extends Omit<ClinicSettingsInput, 'prescription_header' | 'prescription_footer'> {
+  prescription_header: string | null;
+  prescription_footer: string | null;
   updated_at: string;
-  updated_by: UserRef;
+  /** null until someone saves the settings. */
+  updated_by: UserRef | null;
 }

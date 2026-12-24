@@ -50,8 +50,8 @@ export interface LoginResponse extends TokenPair {
 /** §A1.8 */
 export interface AuthSession {
   id: number;
-  user_agent: string;
-  ip_address: string;
+  user_agent: string | null;
+  ip_address: string | null;
   is_current: boolean;
   created_at: string;
   expires_at: string;

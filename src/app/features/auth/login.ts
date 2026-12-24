@@ -4,8 +4,6 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService, SignOutReason } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/api/api-error';
-import { environment } from '../../core/environment';
-import { DEMO_ACCOUNTS, DemoAccount, resetMockDb } from '../../core/mock/dev';
 import { Icon } from '../../shared/ui/icon';
 import { Logo } from '../../shared/ui/logo';
 
@@ -31,10 +29,6 @@ export class LoginPage {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly showPassword = signal(false);
-  /** Mock mode only: one login per role, grouped by scope. */
-  protected readonly demoGroups = environment.useMockApi
-    ? [...new Set(DEMO_ACCOUNTS.map((a) => a.group))].map((group) => ({ group, accounts: DEMO_ACCOUNTS.filter((a) => a.group === group) }))
-    : [];
 
   protected readonly notice = computed(() => {
     switch (this.reason()) {
@@ -44,16 +38,6 @@ export class LoginPage {
       default: return null;
     }
   });
-
-  /** Wipes saved mock changes and reloads with fresh seed data. */
-  resetDemo(): void {
-    resetMockDb();
-  }
-
-  useDemo(account: DemoAccount): void {
-    this.form.setValue({ login: account.login, password: account.password });
-    this.submit();
-  }
 
   submit(): void {
     if (this.form.invalid) {

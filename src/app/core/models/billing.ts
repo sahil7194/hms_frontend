@@ -51,7 +51,7 @@ export interface Payment {
   amount: number;
   payment_mode: PaymentMode;
   payment_status: PaymentStatus;
-  gateway: string;
+  gateway: string | null;
   gateway_ref: string | null;
   paid_at: string | null;
   created_at: string;

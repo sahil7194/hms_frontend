@@ -30,4 +30,4 @@ export const limitsLabel = (p: { max_doctors: number | null; max_users: number |
 export const MODE_LABEL: Record<string, string> = {
   cash: 'Cash', upi: 'UPI', card: 'Card', net_banking: 'Net banking', cheque: 'Cheque', bank_transfer: 'Bank transfer',
 };
-export const GATEWAY_LABEL = (g: string) => (g === 'manual' ? 'Manual' : g.charAt(0).toUpperCase() + g.slice(1));
+export const GATEWAY_LABEL = (g: string | null) => (!g || g === 'manual' ? 'Manual' : g.charAt(0).toUpperCase() + g.slice(1));

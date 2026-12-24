@@ -7,7 +7,7 @@ import { Clinic } from '../../../core/models';
 import { Icon } from '../../../shared/ui/icon';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { ToastService } from '../../../shared/ui/toast';
-import { humanize, inr } from '../../../shared/util/format';
+import { addressLine, humanize, inr } from '../../../shared/util/format';
 import { Invoice, InvoiceLine } from './billing.models';
 import { isoDate, saveBlob } from './billing-util';
 
@@ -42,6 +42,7 @@ export class InvoiceDetailPage {
     return i && i.subtotal ? Math.round((i.tax_amount / i.subtotal) * 100) : 18;
   });
 
+  protected readonly addressLine = addressLine;
   protected readonly inr = inr;
   protected readonly humanize = humanize;
   protected readonly isoDate = isoDate;

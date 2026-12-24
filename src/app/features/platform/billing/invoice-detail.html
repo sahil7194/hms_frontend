@@ -32,7 +32,7 @@
             <p class="text-xs font-semibold tracking-[0.06em] text-muted uppercase">Billed to</p>
             <p class="mt-1 font-semibold">{{ i.billing_name }}</p>
             @if (i.billing_gstin) { <p class="font-mono text-[13px]">GSTIN {{ i.billing_gstin }}</p> }
-            @if (clinic(); as c) { <p class="text-[13px] text-muted">{{ c.address }}, {{ c.city }} {{ c.pin_code }}</p> }
+            @if (clinic(); as c) { <p class="text-[13px] text-muted">{{ addressLine(c) }}</p> }
           </div>
           <dl class="grid grid-cols-[auto_auto] gap-x-5 gap-y-1 text-[13px]">
             <dt class="text-muted">Issued</dt><dd class="tabular-nums">{{ i.issued_at ? stamp(i.issued_at) : 'Not issued (draft)' }}</dd>
@@ -86,7 +86,7 @@
                   @if (canManage && p.payment_status === 'success') {
                     <button type="button" class="text-danger" (click)="statusFor.set({ payment: p, to: 'refunded' })">Mark refunded</button>
                   }
-                  @if (p.gateway !== 'manual') {
+                  @if (p.gateway && p.gateway !== 'manual') {
                     <button type="button" class="text-muted hover:text-ink" [attr.aria-expanded]="payloadOpen() === p.id" (click)="payloadOpen.set(payloadOpen() === p.id ? null : p.id)">Gateway payload</button>
                   }
                 </div>

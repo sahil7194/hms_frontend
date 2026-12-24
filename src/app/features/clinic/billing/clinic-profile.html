@@ -72,7 +72,7 @@
           <div class="sm:col-span-2"><dt class="text-xs text-muted">Clinic name</dt><dd class="mt-0.5 font-medium">{{ c.name }}</dd></div>
           <div><dt class="text-xs text-muted">Email</dt><dd class="mt-0.5 font-medium">{{ c.email }}</dd></div>
           <div><dt class="text-xs text-muted">Phone</dt><dd class="mt-0.5 font-medium tabular-nums">{{ prettyPhone(c.phone_number) }}</dd></div>
-          <div class="sm:col-span-2"><dt class="text-xs text-muted">Address</dt><dd class="mt-0.5 font-medium">{{ c.address }}, {{ c.city }}, {{ c.state }} {{ c.pin_code }}</dd></div>
+          <div class="sm:col-span-2"><dt class="text-xs text-muted">Address</dt><dd class="mt-0.5 font-medium">{{ addressLine(c) }}</dd></div>
           <div><dt class="text-xs text-muted">GSTIN</dt><dd class="mt-0.5 font-mono font-medium">{{ c.gstin ?? '—' }}</dd></div>
           <div><dt class="text-xs text-muted">Timezone</dt><dd class="mt-0.5 font-medium">{{ c.timezone }}</dd></div>
         </dl>

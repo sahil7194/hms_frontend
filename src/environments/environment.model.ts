@@ -5,6 +5,6 @@ export interface Environment {
   production: boolean;
   /** Backend base URL, contract §0.1. */
   apiBaseUrl: string;
-  /** Serve /api/v1 from the in-browser mock instead of the backend. */
+  /** Answer the modules the backend does not have yet with in-browser sample data (core/mock/handlers). */
   useMockApi: boolean;
 }

@@ -4,19 +4,14 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../environment';
 import { ApiResponse, AuthSession, ChangePasswordRequest, ResetPasswordRequest, ResetTokenInfo } from '../models';
 
-/** Mock-only extra on forgot-password / send-reset-link: there is no mail server in dev. */
-export interface DevResetMeta {
-  dev_reset_token?: string;
-}
-
 /** §A1.5–A1.11 password recovery, change password and signed-in devices. */
 @Injectable({ providedIn: 'root' })
 export class AccountService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/auth`;
 
-  forgotPassword(email: string): Observable<ApiResponse<null> & { meta?: DevResetMeta }> {
-    return this.http.post<ApiResponse<null> & { meta?: DevResetMeta }>(`${this.base}/forgot-password`, { email });
+  forgotPassword(email: string): Observable<string> {
+    return this.http.post<ApiResponse<null>>(`${this.base}/forgot-password`, { email }).pipe(map((r) => r.message));
   }
 
   checkResetToken(token: string): Observable<ResetTokenInfo> {

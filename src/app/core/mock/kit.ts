@@ -10,16 +10,12 @@ export interface MockContext {
   /** Regex capture groups from the route pattern (ids). */
   params: string[];
   user: AuthUser | null;
-  /** Caller's user_sessions id (null on public calls without a token). */
-  sessionId: number | null;
 }
 
 export interface MockRoute {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** Matched against the path after /api/v1, without query string. */
   pattern: RegExp;
-  /** public = no token needed; any = any signed-in user; platform = SSS only; clinic = clinic users only. */
-  scope: 'public' | 'any' | 'platform' | 'clinic';
   /** Permission code required (any of, when an array). */
   permission?: string | string[];
   handle: (ctx: MockContext) => MockResponse;
@@ -59,10 +55,15 @@ export const body = <T>(req: HttpRequest<unknown>) => (req.body ?? {}) as T;
 export const q = (req: HttpRequest<unknown>, key: string) => req.params.get(key) ?? '';
 export const userRef = (u: AuthUser | null) => ({ id: u?.id ?? 0, name: u?.name ?? 'System' });
 
-/** Set by ./identity.ts (kept as a hook so kit has no imports of mock state). */
-let resolveUser: (id: number | null) => AuthUser | null = () => null;
-export const setUserResolver = (fn: typeof resolveUser) => (resolveUser = fn);
-export const userById = (id: number | null) => resolveUser(id);
+export interface KnownUser {
+  id: number;
+  name: string;
+  email: string;
+}
+/** Real users seen in GET /users responses. */
+const knownUsers = new Map<number, KnownUser>();
+export const rememberUsers = (rows: KnownUser[]) => rows.forEach(({ id, name, email }) => knownUsers.set(id, { id, name, email }));
+export const userById = (id: number) => knownUsers.get(id) ?? null;
 export const nextId = (rows: { id: number }[], start = 1) => rows.reduce((m, r) => Math.max(m, r.id), start - 1) + 1;
 
 // ── dates (contract §0.3) ──

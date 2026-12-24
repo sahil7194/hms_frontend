@@ -46,12 +46,6 @@ const RESEND_AFTER_S = 45;
             <h1 class="text-xl font-bold">If the email exists, a link is on its way</h1>
             <p class="text-sm text-muted">We never confirm whether an account exists. The link works once and expires in 30 minutes.</p>
           </div>
-          @if (devLink(); as link) {
-            <div class="w-full rounded-lg border border-dashed border-amber-300 bg-amber-50 p-3 text-left text-[13px] text-amber-900">
-              <p class="font-semibold">Mock API · no email is sent</p>
-              <a [routerLink]="link" class="mt-1 inline-block font-semibold text-primary underline">Open the reset link</a>
-            </div>
-          }
           <button type="button" class="btn-outline h-10 w-full" (click)="submit()" [disabled]="countdown() > 0 || loading()">
             {{ countdown() > 0 ? 'Resend in 0:' + (countdown() < 10 ? '0' : '') + countdown() : loading() ? 'Sending…' : 'Resend link' }}
           </button>
@@ -72,7 +66,6 @@ export class ForgotPasswordPage {
   protected readonly error = signal<string | null>(null);
   protected readonly serverErrors = signal<Record<string, string[]>>({});
   protected readonly countdown = signal(0);
-  protected readonly devLink = signal<string | null>(null);
 
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -92,9 +85,8 @@ export class ForgotPasswordPage {
       .forgotPassword(this.form.getRawValue().email.trim())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (r) => {
+        next: () => {
           this.sent.set(true);
-          this.devLink.set(r.meta?.dev_reset_token ? `/reset-password/${r.meta.dev_reset_token}` : null);
           this.startCountdown();
         },
         error: (e) => {
