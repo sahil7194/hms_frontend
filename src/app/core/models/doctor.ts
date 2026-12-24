@@ -55,7 +55,7 @@ export interface DoctorLeave extends DoctorLeaveInput {
   id: number;
   doctor_id: number;
   created_at: string;
-  created_by: UserRef;
+  created_by: UserRef | null;
 }
 
 export interface Slot {

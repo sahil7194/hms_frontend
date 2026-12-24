@@ -68,5 +68,5 @@ export interface Consultation {
   prescription_items?: PrescriptionItem[];
   created_at: string;
   updated_at: string;
-  created_by: UserRef;
+  created_by: UserRef | null;
 }

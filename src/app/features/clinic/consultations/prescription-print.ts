@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, effect, 
 import { catchError, of } from 'rxjs';
 import { ConsultationsService } from '../../../core/api/consultations.service';
 import { AuthService } from '../../../core/auth/auth.service';
-import { environment } from '../../../core/environment';
 import { Consultation } from '../../../core/models';
 import { humanize } from '../../../shared/util/format';
 
@@ -65,25 +64,10 @@ export class PrescriptionPrint {
   }
 
   private load(id: number): void {
-    const snap = this.mockSnapshot(id);
-    if (snap) {
-      this.c.set(snap);
-      return;
-    }
     this.api.get(id).subscribe({
       next: (c) => this.c.set(c),
       error: () => this.error.set('Could not load this prescription.'),
     });
-  }
-
-  /** Dev only: the workspace leaves a snapshot because the in-memory mock DB does not survive into a new tab. */
-  private mockSnapshot(id: number): Consultation | null {
-    if (!environment.useMockApi) return null;
-    try {
-      return JSON.parse(localStorage.getItem(`print.consultation.${id}`) ?? 'null');
-    } catch {
-      return null;
-    }
   }
 
   print(): void {

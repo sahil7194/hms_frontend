@@ -49,10 +49,6 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.prod.ts"
-                },
-                {
-                  "replace": "src/app/core/mock/dev.ts",
-                  "with": "src/app/core/mock/dev.off.ts"
                 }
               ]
             },
@@ -80,10 +76,6 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.stg.ts"
-                },
-                {
-                  "replace": "src/app/core/mock/dev.ts",
-                  "with": "src/app/core/mock/dev.off.ts"
                 }
               ]
             },

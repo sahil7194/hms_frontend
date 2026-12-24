@@ -7,9 +7,7 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 The app talks to the HMS backend at `http://localhost:8080/api/v1` (`src/environments/environment.ts`). Start it first
 (`make run` in the backend repo), and create logins there with `make seed` or `make seed-demo`.
 
-Auth, users, roles, clinics, billing and clinic settings use the real API. Doctors, patients, appointments, queue,
-consultations and medicines have no backend yet: local builds answer them with sample data from `src/app/core/mock`
-(`useMockApi: false` turns that off). Staging and production builds never include it.
+Every page uses the real API; `make seed-demo` also adds a clinic with doctors, patients and medicines to try them on.
 
 To start a local development server, run:
 

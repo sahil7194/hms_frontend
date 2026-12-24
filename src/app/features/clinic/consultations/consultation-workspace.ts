@@ -7,7 +7,6 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, debounceTime, filter, finalize, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { ConsultationsService } from '../../../core/api/consultations.service';
-import { environment } from '../../../core/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CanDirective } from '../../../core/auth/has-permission.directive';
 import { ApiError, Consultation, ConsultationInput, Medicine, PrescriptionItem, PrescriptionItemInput, Vitals } from '../../../core/models';
@@ -338,18 +337,17 @@ export class ConsultationWorkspace {
   protected print(): void {
     const c = this.c();
     if (!c) return;
-    // Open synchronously (popup blockers), after kicking off any pending save.
-    this.flush().subscribe({ error: () => {} });
-    if (environment.useMockApi) {
-      // Dev only: the in-memory mock DB does not survive into a new tab, so hand the print view a snapshot.
-      const { prescription_items, vitals: _v, ...b } = this.body();
-      const snap: Consultation = {
-        ...c, ...b, fee: b.fee ?? c.fee,
-        prescription_items: (prescription_items ?? []).map((it, i) => ({ ...it, id: i + 1 })),
-      };
-      localStorage.setItem(`print.consultation.${c.id}`, JSON.stringify(snap));
+    // Open the tab right away (popup blockers), but load the page only once the last edits are saved.
+    const tab = window.open('', '_blank');
+    if (!tab) {
+      this.toasts.error('Allow pop-ups for this site to print the prescription.');
+      return;
     }
-    window.open(`/print/prescription/${c.id}`, '_blank', 'noopener');
+    tab.opener = null;
+    this.flush().subscribe({
+      next: () => tab.location.replace(`/print/prescription/${c.id}`),
+      error: () => tab.close(),
+    });
   }
 
   protected complete(): void {

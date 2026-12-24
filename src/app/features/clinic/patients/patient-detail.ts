@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { Paged, PatientsService, VisitVitals } from '../../../core/api/patients.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { CanDirective } from '../../../core/auth/has-permission.directive';
 import { Appointment, Consultation, PatientDetail } from '../../../core/models';
 import { Icon } from '../../../shared/ui/icon';
@@ -54,6 +55,7 @@ function sparkLines(series: { values: (number | null)[]; color: string }[]): Pic
 })
 export class PatientDetailPage {
   private readonly api = inject(PatientsService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
 
@@ -83,12 +85,18 @@ export class PatientDetailPage {
   protected readonly sparkW = SPARK_W;
   protected readonly sparkH = SPARK_H;
 
-  protected readonly tabs = computed(() => [
-    { key: 'overview' as Tab, label: 'Overview' },
-    { key: 'visits' as Tab, label: 'Visits', count: this.visits()?.meta?.total },
-    { key: 'appointments' as Tab, label: 'Appointments', count: this.appts()?.meta?.total },
-    { key: 'vitals' as Tab, label: 'Vitals', count: this.vitals()?.length },
-  ]);
+  private readonly canVisits = computed(() => this.auth.hasPermission('consultation.view'));
+  private readonly canAppts = computed(() => this.auth.hasPermission('appointment.view'));
+
+  /** Only what this user may read: an empty tab would look like "no visits". */
+  protected readonly tabs = computed(() =>
+    [
+      { key: 'overview' as Tab, label: 'Overview', show: true },
+      { key: 'visits' as Tab, label: 'Visits', count: this.visits()?.meta?.total, show: this.canVisits() },
+      { key: 'appointments' as Tab, label: 'Appointments', count: this.appts()?.meta?.total, show: this.canAppts() },
+      { key: 'vitals' as Tab, label: 'Vitals', count: this.vitals()?.length, show: this.canVisits() },
+    ].filter((t) => t.show),
+  );
 
   protected readonly info = computed(() => {
     const p = this.patient();
@@ -100,7 +108,7 @@ export class PatientDetailPage {
       { k: 'Date of birth', v: p.date_of_birth ?? 'Not known (age given)' },
       { k: 'Address', v: address || '—' },
       { k: 'Last visit', v: p.last_visit_date ?? '—' },
-      { k: 'Registered', v: `${p.created_at.slice(0, 10).split('-').reverse().join('-')} by ${p.created_by.name}` },
+      { k: 'Registered', v: `${p.created_at.slice(0, 10).split('-').reverse().join('-')}${p.created_by ? ` by ${p.created_by.name}` : ''}` },
     ];
   });
 
@@ -149,9 +157,11 @@ export class PatientDetailPage {
       .subscribe({
         next: (p) => {
           this.patient.set(p);
-          this.loadVisits(1);
-          this.loadAppts(1);
-          this.loadVitals();
+          if (this.canVisits()) {
+            this.loadVisits(1);
+            this.loadVitals();
+          }
+          if (this.canAppts()) this.loadAppts(1);
         },
         error: (e) => {
           if (e instanceof HttpErrorResponse && e.status === 404) this.notFound.set(true);
@@ -167,7 +177,7 @@ export class PatientDetailPage {
     this.api
       .consultations(id, page, 10)
       .pipe(finalize(() => this.visitsLoading.set(false)))
-      .subscribe({ next: (r) => this.visits.set(r), error: () => this.visits.set({ data: [], meta: null }) });
+      .subscribe({ next: (r) => this.visits.set(r), error: (e) => (this.toasts.error(e), this.visits.set({ data: [], meta: null })) });
   }
 
   loadAppts(page: number): void {
@@ -177,7 +187,7 @@ export class PatientDetailPage {
     this.api
       .appointments(id, page, 10)
       .pipe(finalize(() => this.apptsLoading.set(false)))
-      .subscribe({ next: (r) => this.appts.set(r), error: () => this.appts.set({ data: [], meta: null }) });
+      .subscribe({ next: (r) => this.appts.set(r), error: (e) => (this.toasts.error(e), this.appts.set({ data: [], meta: null })) });
   }
 
   loadVitals(): void {
@@ -187,7 +197,7 @@ export class PatientDetailPage {
     this.api
       .vitals(id)
       .pipe(finalize(() => this.vitalsLoading.set(false)))
-      .subscribe({ next: (r) => this.vitals.set(r), error: () => this.vitals.set([]) });
+      .subscribe({ next: (r) => this.vitals.set(r), error: (e) => (this.toasts.error(e), this.vitals.set([])) });
   }
 
   remove(): void {
@@ -205,9 +215,7 @@ export class PatientDetailPage {
         },
         error: (e) => {
           this.confirmDelete.set(false);
-          this.toasts.error(
-            e instanceof HttpErrorResponse && e.status === 409 ? `${p.full_name} has consultations on record and cannot be deleted.` : e,
-          );
+          this.toasts.error(e);
         },
       });
   }

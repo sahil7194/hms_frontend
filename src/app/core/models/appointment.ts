@@ -33,5 +33,5 @@ export interface Appointment {
   queue_token: { id: number; token_number: number; status: QueueStatus } | null;
   created_at: string;
   updated_at: string;
-  created_by: UserRef;
+  created_by: UserRef | null;
 }

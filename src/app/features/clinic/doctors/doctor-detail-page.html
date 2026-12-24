@@ -174,7 +174,7 @@
             <div class="flex items-center gap-2.5 border-t border-slate-100 py-2.5 text-sm" [class.bg-primary-soft]="editingLeave()?.id === l.id">
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="font-semibold">{{ prettyDate(l.leave_date) }} · {{ leaveWindow(l) }}</span>
-                <span class="truncate text-xs text-muted">{{ l.reason ?? 'No reason' }} · added by {{ l.created_by.name }}</span>
+                <span class="truncate text-xs text-muted">{{ l.reason ?? 'No reason' }}{{ l.created_by ? ' · added by ' + l.created_by.name : '' }}</span>
               </span>
               @if (canLeave()) {
                 <button type="button" class="btn-outline h-[30px] px-2.5 text-xs" (click)="editLeave(l)">Edit</button>

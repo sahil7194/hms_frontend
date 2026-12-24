@@ -29,7 +29,7 @@ export interface Patient extends PatientInput {
   last_visit_date: string | null;
   created_at: string;
   updated_at: string;
-  created_by: UserRef;
+  created_by: UserRef | null;
 }
 
 /** GET /patients/{id} extras. */
