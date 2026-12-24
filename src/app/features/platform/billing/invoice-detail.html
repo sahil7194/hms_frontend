@@ -43,19 +43,19 @@
         </div>
 
         <table class="w-full text-sm">
-          <thead><tr class="border-b border-border text-left text-xs text-muted"><th class="py-2 font-semibold">Description</th><th class="py-2 text-right font-semibold">Amount</th></tr></thead>
+          <thead><tr class="border-b border-border text-left text-xs text-muted"><th class="py-2 font-semibold">Description</th><th class="py-2 text-right font-semibold">{{ i.coupon_code ? 'Amount incl. GST' : 'Amount' }}</th></tr></thead>
           <tbody>
             @for (l of i.line_items ?? []; track $index) {
               <tr class="border-b border-slate-100">
-                <td class="py-3"><div class="font-medium">{{ l.description }}</div>@if (l.detail) { <div class="text-[13px] text-muted">{{ l.detail }}</div> }</td>
-                <td class="py-3 text-right tabular-nums">{{ inr(l.amount) }}</td>
+                <td class="py-3" [class.text-primary-ink]="l.amount < 0"><div class="font-medium">{{ l.description }}</div>@if (l.detail) { <div class="text-[13px] text-muted">{{ l.detail }}</div> }</td>
+                <td class="py-3 text-right tabular-nums" [class]="l.amount < 0 ? 'font-semibold text-primary-ink' : ''">{{ inr(l.amount) }}</td>
               </tr>
             }
           </tbody>
         </table>
 
         <dl class="ml-auto grid w-full max-w-[320px] grid-cols-[1fr_auto] gap-y-2 text-sm">
-          <dt class="text-muted">Subtotal</dt><dd class="text-right tabular-nums">{{ inr(i.subtotal) }}</dd>
+          <dt class="text-muted">{{ i.coupon_code ? 'Subtotal before GST' : 'Subtotal' }}</dt><dd class="text-right tabular-nums">{{ inr(i.subtotal) }}</dd>
           <dt class="text-muted">GST 18% <span class="text-xs">(CGST 9% + SGST 9%)</span></dt><dd class="text-right tabular-nums">{{ inr(i.tax_amount) }}</dd>
           <dt class="border-t border-border pt-2 font-semibold">Total</dt><dd class="border-t border-border pt-2 text-right font-semibold tabular-nums">{{ inr(i.total_amount) }}</dd>
           @if (i.status !== 'void') {
@@ -65,6 +65,9 @@
             <dt class="col-span-2 text-[13px] text-muted">This invoice is void – nothing is due.</dt>
           }
         </dl>
+        @if (i.coupon_code) {
+          <p class="flex items-center gap-2.5 rounded-2xl bg-mint-pale px-4 py-3 font-semibold text-primary-ink"><app-icon name="coupon" />Saved {{ inr(i.discount_amount) }} with {{ i.coupon_code }}</p>
+        }
       </article>
 
       <aside class="flex flex-[1_1_340px] flex-col gap-5 print:hidden">
@@ -131,7 +134,7 @@
     </div>
 
     <app-confirm-dialog [open]="confirmVoid()" [title]="'Void ' + i.invoice_number + '?'" confirmLabel="Void invoice" [danger]="true" [busy]="busy()"
-      message="The invoice stays on record but nothing is due. Use a manual invoice for a corrected amount." (confirmed)="doVoid()" (closed)="confirmVoid.set(false)" />
+      [message]="'The invoice stays on record but nothing is due. Use a manual invoice for a corrected amount.' + (i.coupon_code ? ' ' + i.coupon_code + ' can be used again.' : '')" (confirmed)="doVoid()" (closed)="confirmVoid.set(false)" />
     @if (statusFor(); as s) {
       @let t = statusText();
       <app-confirm-dialog [open]="true" [title]="t.title" [message]="t.message" [confirmLabel]="t.label" [danger]="s.to !== 'success'" [askReason]="t.reason"

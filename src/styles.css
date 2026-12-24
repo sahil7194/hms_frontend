@@ -79,6 +79,10 @@
 @utility btn-danger {
   @apply btn border border-border bg-surface text-danger hover:bg-red-50;
 }
+/* Main action on a navy panel. */
+@utility btn-sun {
+  @apply btn h-13 rounded-full bg-sun text-base font-bold text-navy hover:bg-sun/90;
+}
 @utility input {
   @apply h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none;
 }

@@ -29,9 +29,12 @@ export const prettyDate = (dmy: string | null | undefined) =>
 /** Timestamp YYYY-MM-DDTHH:mm:ss → HH:mm */
 export const timeOf = (iso: string | null | undefined) => (iso ? iso.slice(11, 16) : '—');
 
-/** ₹1,234.00 */
+/** ₹1,234.00 (−₹1,234.00 below zero) */
 export const inr = (n: number | null | undefined) =>
-  n == null ? '—' : '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  n == null ? '—' : (n < 0 ? '−₹' : '₹') + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** ₹1,234 — paise only when there are any. For offers and labels, not for bills. */
+export const inrShort = (n: number) => (Number.isInteger(n) ? '₹' + n.toLocaleString('en-IN') : inr(n));
 
 /** snake_case enum → "Sentence case" */
 export const humanize = (s: string | null | undefined) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '—');

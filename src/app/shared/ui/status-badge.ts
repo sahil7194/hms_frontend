@@ -14,6 +14,8 @@ const TONES: Record<string, [bg: string, fg: string, dot: string]> = {
   suspended: ['#FEF3C7', '#92400E', '#D97706'],
   closed: ['#F2F4F7', '#475467', '#98A2B3'],
   expired: ['#FEE2E2', '#991B1B', '#DC2626'],
+  scheduled: ['#E0F2FE', '#075985', '#0284C7'],
+  used_up: ['#FEF4E2', '#7A4B06', '#D97706'],
   checked_in: ['#DBEAFE', '#1D4ED8', '#2563EB'],
   draft: ['#FEF3C7', '#92400E', '#D97706'],
   provisioning: ['#E0F2FE', '#075985', '#0284C7'],

@@ -101,6 +101,16 @@
           </div>
           @if (planId.touched && planId.invalid) { <p class="mt-2 text-[13px] text-danger">Choose a plan.</p> }
           <app-field-error [server]="err('subscription_plan_id')" />
+          <div class="mt-5 grid items-start gap-4 sm:grid-cols-2">
+            <app-coupon-field [planId]="planId.value" [(applied)]="coupon" [(message)]="couponError" />
+            @if (coupon(); as c) {
+              <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 rounded-2xl bg-navy px-5 py-4 text-slate-300">
+                <dt>Plan price</dt><dd class="text-right tabular-nums">{{ inr(c.plan_price) }}</dd>
+                <dt class="font-semibold break-all text-mint-on-dark">Coupon {{ c.code }}</dt><dd class="text-right font-semibold text-mint-on-dark tabular-nums">{{ inr(-c.discount_amount) }}</dd>
+                <dt class="font-semibold text-white">Invoice total</dt><dd class="text-right font-display text-lg font-bold text-white">{{ inr(c.total_amount) }}</dd>
+              </dl>
+            }
+          </div>
         }
         @case (2) {
           <h2 class="mb-1 text-base font-semibold">3 · First admin user</h2>
@@ -137,6 +147,7 @@
             <dt class="text-muted">Address</dt><dd>{{ v.address }}, {{ v.city }}, {{ v.state }} {{ v.pin_code }}</dd>
             <dt class="text-muted">GSTIN</dt><dd class="font-mono">{{ v.gstin || '—' }}</dd>
             <dt class="text-muted">Plan</dt><dd>@if (selectedPlan(); as p) { {{ p.name }} · {{ inr(p.price) }} / {{ p.validity_months }} months · {{ limits(p) }} }</dd>
+            @if (coupon(); as c) { <dt class="text-muted">Coupon</dt><dd><span class="font-mono font-semibold">{{ c.code }}</span> · {{ c.detail }} · first invoice {{ inr(c.total_amount) }}</dd> }
             <dt class="text-muted">Admin</dt><dd>{{ admin.value.name }} · {{ admin.value.email }}</dd>
           </dl>
           <p class="mt-5 rounded-md bg-bg px-3.5 py-3 text-[13px] text-muted">

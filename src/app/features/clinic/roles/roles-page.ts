@@ -17,7 +17,7 @@ const MODULE_LABELS: Record<string, string> = {
   user: 'Users', role: 'Roles', settings: 'Settings', billing: 'Billing', doctor: 'Doctors', patient: 'Patients',
   appointment: 'Appointments', queue: 'Queue', consultation: 'Consultations', vitals: 'Vitals', medicine: 'Medicines',
   // platform scope (platform.<module>.<action>)
-  clinic: 'Clinics', plan: 'Subscription plans', subscription: 'Subscriptions', invoice: 'Invoices & payments',
+  clinic: 'Clinics', plan: 'Subscription plans', coupon: 'Coupons', subscription: 'Subscriptions', invoice: 'Invoices & payments',
 };
 const CODE = /^[a-z][a-z0-9_]{1,49}$/;
 const slugify = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50);

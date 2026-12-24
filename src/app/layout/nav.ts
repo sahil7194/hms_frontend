@@ -56,6 +56,7 @@ export const PLATFORM_NAV: NavGroup[] = [
     label: 'Billing',
     items: [
       { label: 'Plans', icon: 'plans', path: '/platform/plans', permission: 'platform.plan.view', mobile: true },
+      { label: 'Coupons', icon: 'coupon', path: '/platform/coupons', permission: 'platform.coupon.view' },
       { label: 'Subscriptions', icon: 'subscriptions', path: '/platform/subscriptions', permission: 'platform.subscription.manage', mobile: true },
       { label: 'Invoices', icon: 'invoices', path: '/platform/invoices', permission: 'platform.invoice.view', mobile: true },
       { label: 'Payments', icon: 'payments', path: '/platform/payments', permission: 'platform.invoice.view' },

@@ -1,0 +1,138 @@
+<div class="flex flex-col gap-6 p-4 md:gap-7 md:px-8 md:py-10">
+  <header>
+    <nav aria-label="Breadcrumb" class="mb-3.5 text-sm text-muted">
+      <a routerLink="/platform/coupons" class="font-semibold text-primary hover:text-primary-hover">Coupons</a> / {{ id() ? (coupon()?.code ?? '…') : 'New coupon' }}
+    </nav>
+    <h1 class="font-display text-[28px] leading-[1.18] font-semibold tracking-tight text-navy md:text-4xl">
+      {{ id() ? 'Edit coupon.' : 'New coupon.' }}
+      <span class="text-navy-muted">{{ id() ? 'Past invoices keep the discount they were raised with.' : 'See what it does to a real invoice before you save.' }}</span>
+    </h1>
+  </header>
+
+  @if (loadError(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span><button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  } @else if (id() && !coupon()) {
+    <p class="text-muted">Loading…</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="flex flex-wrap overflow-hidden rounded-3xl border border-border bg-surface shadow-xl shadow-navy/5">
+      <div class="flex min-w-0 flex-[999_1_520px] flex-col gap-7 p-5 md:p-9">
+        <section class="grid gap-5 sm:grid-cols-2" aria-labelledby="cp-discount">
+          <h2 id="cp-discount" class="font-display text-xl font-semibold text-navy sm:col-span-2">Discount</h2>
+          <div>
+            <label for="cp-code" class="label">Code</label>
+            <input id="cp-code" formControlName="code" maxlength="30" autocomplete="off" class="input h-12 font-mono font-bold uppercase read-only:bg-bg" [readOnly]="!!id()" aria-describedby="cp-code-hint" />
+            <p id="cp-code-hint" class="mt-1.5 text-[13px] text-muted">{{ id() ? 'Can’t be changed.' : '3–30 letters and digits. Can’t be changed later.' }}</p>
+            <app-field-error [control]="form.controls.code" [server]="errors()['code']" requiredText="Enter a code." />
+          </div>
+          <div>
+            <label for="cp-desc" class="label">Description <span class="font-normal text-muted">(optional)</span></label>
+            <input id="cp-desc" formControlName="description" maxlength="255" class="input h-12" aria-describedby="cp-desc-hint" />
+            <p id="cp-desc-hint" class="mt-1.5 text-[13px] text-muted">Only your team sees this.</p>
+            <app-field-error [server]="errors()['description']" />
+          </div>
+          <div>
+            <span id="cp-type" class="label">Type</span>
+            <div role="group" aria-labelledby="cp-type" class="flex rounded-full bg-slate-100 p-0.5">
+              @for (t of types; track t.id) {
+                <button type="button" [attr.aria-pressed]="value().discount_type === t.id" (click)="setType(t.id)" class="h-11 flex-1 rounded-full text-sm font-semibold"
+                  [class]="value().discount_type === t.id ? 'bg-navy text-white' : 'text-slate-700 hover:text-ink'">{{ t.label }}</button>
+              }
+            </div>
+          </div>
+          <div>
+            <label for="cp-value" class="label">{{ value().discount_type === 'percent' ? 'Discount (%)' : 'Discount (₹)' }}</label>
+            <input id="cp-value" type="number" min="0" step="0.01" formControlName="discount_value" class="input h-12 tabular-nums" />
+            <app-field-error [control]="form.controls.discount_value" [server]="errors()['discount_value']" requiredText="Enter the discount." />
+          </div>
+          @if (value().discount_type === 'percent') {
+            <div>
+              <label for="cp-max" class="label">Maximum discount (₹)</label>
+              <input id="cp-max" type="number" min="0" step="0.01" formControlName="max_discount" placeholder="No maximum" class="input h-12 tabular-nums" />
+              <app-field-error [control]="form.controls.max_discount" [server]="errors()['max_discount']" />
+            </div>
+          }
+        </section>
+
+        <section class="grid gap-5 border-t border-slate-100 pt-7 sm:grid-cols-2" aria-labelledby="cp-limits">
+          <h2 id="cp-limits" class="font-display text-xl font-semibold text-navy sm:col-span-2">Limits</h2>
+          <div>
+            <label for="cp-from" class="label">Valid from</label>
+            <input id="cp-from" type="date" formControlName="valid_from" class="input h-12" />
+            <app-field-error [control]="form.controls.valid_from" [server]="errors()['valid_from']" requiredText="Choose a start date." />
+          </div>
+          <div>
+            <label for="cp-till" class="label">Valid till</label>
+            <input id="cp-till" type="date" formControlName="valid_till" [min]="value().valid_from" class="input h-12" aria-describedby="cp-till-hint" />
+            <p id="cp-till-hint" class="mt-1.5 text-[13px] text-muted">Leave empty for no end date.</p>
+            <app-field-error [server]="errors()['valid_till']" />
+          </div>
+          <div>
+            <label for="cp-uses" class="label">Total uses</label>
+            <input id="cp-uses" type="number" min="1" step="1" formControlName="max_uses" placeholder="No limit" class="input h-12 tabular-nums" />
+            <app-field-error [control]="form.controls.max_uses" [server]="errors()['max_uses']" />
+          </div>
+          <div>
+            <label for="cp-per" class="label">Uses per clinic</label>
+            <input id="cp-per" type="number" min="1" step="1" formControlName="max_uses_per_clinic" placeholder="No limit" class="input h-12 tabular-nums" />
+            <app-field-error [control]="form.controls.max_uses_per_clinic" [server]="errors()['max_uses_per_clinic']" />
+          </div>
+          <fieldset class="sm:col-span-2">
+            <legend class="label">Plans</legend>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" [attr.aria-pressed]="!planIds().length" (click)="planIds.set([])" class="h-11 rounded-full border px-4.5 text-sm font-semibold"
+                [class]="!planIds().length ? 'border-primary bg-primary-soft text-primary-ink' : 'border-slate-300 bg-surface text-slate-700 hover:border-slate-400'">All plans</button>
+              @for (p of planOptions(); track p.id) {
+                <button type="button" [attr.aria-pressed]="planIds().includes(p.id)" (click)="togglePlan(p.id)" class="h-11 rounded-full border px-4.5 text-sm font-semibold"
+                  [class]="planIds().includes(p.id) ? 'border-primary bg-primary-soft text-primary-ink' : 'border-slate-300 bg-surface text-slate-700 hover:border-slate-400'">{{ p.name }}</button>
+              }
+            </div>
+            <app-field-error [server]="errors()['plan_ids']" />
+          </fieldset>
+          <label class="flex min-h-11 items-center gap-3 text-[15px] sm:col-span-2"><input type="checkbox" formControlName="is_active" class="size-5 accent-primary" />Active: can be used from the start date</label>
+        </section>
+      </div>
+
+      <div class="flex min-w-0 flex-[1_1_340px] flex-col gap-6 bg-navy p-5 text-slate-300 md:p-8">
+        <h2 class="font-display text-xl font-semibold text-white">Preview</h2>
+        <div class="relative flex overflow-hidden rounded-2xl bg-white">
+          <div class="min-w-0 flex-1 py-5 pr-5 pl-6">
+            <p class="font-display text-[34px] leading-tight font-bold tracking-tight text-navy">{{ offText() }}</p>
+            <p class="mt-1.5 mb-3.5 text-muted">{{ capText() }}</p>
+            <p class="font-mono text-base font-bold break-all text-primary-ink">{{ value().code || 'YOUR CODE' }}</p>
+            <p class="mt-1 text-[13px] text-muted">{{ tillText() }}</p>
+          </div>
+          <div class="flex w-16 shrink-0 items-center justify-center border-l-2 border-dashed border-navy-soft bg-primary-soft text-primary"><app-icon name="coupon" [size]="30" /></div>
+          <span class="absolute -top-[11px] right-[54px] size-[22px] rounded-full bg-navy"></span>
+          <span class="absolute right-[54px] -bottom-[11px] size-[22px] rounded-full bg-navy"></span>
+        </div>
+
+        @if (example(); as x) {
+          <div aria-live="polite" class="flex flex-col gap-2.5 text-[15px]">
+            <p class="font-semibold text-mint-on-dark">Example: {{ x.plan.name }} plan, {{ x.plan.validity_months }} month{{ x.plan.validity_months === 1 ? '' : 's' }}</p>
+            <p class="flex justify-between gap-4"><span>Plan price</span><span class="font-semibold text-white tabular-nums">{{ inr(x.plan.price) }}</span></p>
+            <p class="flex justify-between gap-4"><span>Discount</span><span class="font-semibold text-white tabular-nums">{{ x.off ? inr(-x.off) : inr(0) }}</span></p>
+            <div class="mt-1.5 border-t border-white/15 pt-4">
+              <p>Invoice total</p>
+              <p class="mt-0.5 font-display text-[40px] leading-tight font-bold tracking-tight text-white">{{ inr(x.total) }}</p>
+              <p class="mt-2 text-[13px] text-navy-soft">Includes {{ inr(x.gst) }} GST (18%)</p>
+            </div>
+          </div>
+        }
+
+        <div class="mt-auto flex flex-col gap-2.5">
+          @if (formError(); as m) { <p role="alert" class="rounded-md bg-red-50 px-3.5 py-2.5 text-red-800">{{ m }}</p> }
+          <button type="submit" class="btn-sun" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save coupon' }}</button>
+          <a routerLink="/platform/coupons" class="btn h-11 rounded-full border border-white/30 text-[15px] font-semibold text-white hover:bg-white/10">Cancel</a>
+          @if (coupon() && canDelete) {
+            <button type="button" class="btn h-11 rounded-full text-[15px] font-semibold text-slate-300 hover:text-white" (click)="confirmDelete.set(true)">Delete coupon</button>
+          }
+        </div>
+      </div>
+    </form>
+  }
+</div>
+
+<app-confirm-dialog [open]="confirmDelete()" [title]="'Delete ' + (coupon()?.code ?? '') + '?'" confirmLabel="Delete coupon" [danger]="true" [busy]="saving()"
+  message="Only a coupon that was never used can be deleted. Make a used one inactive instead." (confirmed)="remove()" (closed)="confirmDelete.set(false)" />

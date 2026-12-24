@@ -17,7 +17,7 @@ import { Icon } from './icon';
   template: `
     <dialog #dlg (close)="closed.emit()" (click)="onBackdrop($event)" [attr.aria-labelledby]="'modal-title'"
       class="m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-xl border border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-slate-900/40 sm:m-auto sm:rounded-lg"
-      [style.max-width.px]="wide() ? 720 : 520">
+      [style.max-width.px]="width() ?? (wide() ? 720 : 520)">
       <div class="flex max-h-[92dvh] flex-col">
         <header class="flex items-start gap-3 border-b border-border px-5 py-4">
           <div class="flex-1">
@@ -39,6 +39,8 @@ export class Modal {
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
   readonly wide = input(false);
+  /** Max width in px, when neither default fits. */
+  readonly width = input<number>();
   readonly closed = output<void>();
 
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');

@@ -8,6 +8,18 @@ export const PLATFORM_BILLING_ROUTES: Routes = [
     loadComponent: () => import('./plans-page').then((m) => m.PlansPage),
   },
   {
+    path: 'coupons', title: 'Coupons', canActivate: [permissionGuard], data: { title: 'Coupons', permission: 'platform.coupon.view' },
+    loadComponent: () => import('./coupons-page').then((m) => m.CouponsPage),
+  },
+  {
+    path: 'coupons/new', title: 'New coupon', canActivate: [permissionGuard], data: { title: 'New coupon', permission: 'platform.coupon.create' },
+    loadComponent: () => import('./coupon-form').then((m) => m.CouponFormPage),
+  },
+  {
+    path: 'coupons/:id', title: 'Edit coupon', canActivate: [permissionGuard], data: { title: 'Edit coupon', permission: 'platform.coupon.update' },
+    loadComponent: () => import('./coupon-form').then((m) => m.CouponFormPage),
+  },
+  {
     path: 'subscriptions', title: 'Subscriptions', canActivate: [permissionGuard], data: { title: 'Subscriptions', permission: 'platform.subscription.manage' },
     loadComponent: () => import('./subscriptions-page').then((m) => m.SubscriptionsPage),
   },

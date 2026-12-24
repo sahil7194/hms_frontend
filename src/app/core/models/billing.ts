@@ -1,4 +1,4 @@
-/** Part B billing: §B2 plans, §B3 subscriptions, §B4 invoices, §B5 payments. Shared by clinic and platform screens. */
+/** Part B billing: §B2 plans, §B2a coupons, §B3 subscriptions, §B4 invoices, §B5 payments. Shared by clinic and platform screens. */
 import { IdName } from './api';
 import { SubscriptionStatus } from './clinic';
 
@@ -62,6 +62,60 @@ export interface Payment {
   clinic?: IdName;
 }
 
+export type CouponStatus = 'active' | 'scheduled' | 'used_up' | 'expired' | 'inactive';
+export type DiscountType = 'percent' | 'flat';
+
+/** §B2a. discount_value is a percentage or rupees, by discount_type. */
+export interface Coupon {
+  id: number;
+  code: string;
+  description: string | null;
+  discount_type: DiscountType;
+  discount_value: number;
+  /** Percentage only; null = no maximum. */
+  max_discount: number | null;
+  valid_from: string;
+  /** null = no end date */
+  valid_till: string | null;
+  /** null = no limit */
+  max_uses: number | null;
+  max_uses_per_clinic: number | null;
+  used_count: number;
+  /** Empty = every plan. */
+  plans: { id: number; code: string; name: string }[];
+  is_active: boolean;
+  status: CouponStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+/** §B2a.1 body. */
+export interface CouponInput {
+  code: string;
+  description: string | null;
+  discount_type: DiscountType;
+  discount_value: number;
+  max_discount: number | null;
+  valid_from: string;
+  valid_till: string | null;
+  max_uses: number | null;
+  max_uses_per_clinic: number | null;
+  plan_ids: number[];
+  is_active: boolean;
+}
+
+/** POST /platform/coupons/preview: the invoice a plan would get with the code. */
+export interface CouponPreview {
+  code: string;
+  /** "20% off, up to ₹3,000" */
+  detail: string;
+  plan_price: number;
+  discount_amount: number;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+}
+
 export interface InvoiceLine {
   description: string;
   detail: string | null;
@@ -78,6 +132,9 @@ export interface Invoice {
   subtotal: number;
   tax_amount: number;
   total_amount: number;
+  /** GST included, already taken off total_amount. */
+  discount_amount: number;
+  coupon_code: string | null;
   amount_paid: number;
   balance: number;
   currency: 'INR';
@@ -117,6 +174,8 @@ export interface SubscriptionInput {
   status: 'active' | 'trial';
   valid_from: string;
   auto_renew: boolean;
+  /** Discounts the invoice this raises. */
+  coupon_code: string | null;
 }
 
 /** §B4.2 manual invoice body. */

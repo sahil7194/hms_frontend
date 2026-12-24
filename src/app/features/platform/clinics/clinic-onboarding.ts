@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage, apiFieldErrors } from '../../../core/api/api-error';
 import { PlatformBillingService } from '../../../core/api/platform-billing.service';
 import { PlatformClinicsService } from '../../../core/api/platform-clinics.service';
-import { ClinicDetail, PlanWithCount, ProvisioningStep } from '../../../core/models';
+import { ClinicDetail, CouponPreview, PlanWithCount, ProvisioningStep } from '../../../core/models';
 import { FieldError } from '../../../shared/ui/field-error';
 import { Icon } from '../../../shared/ui/icon';
 import { ToastService } from '../../../shared/ui/toast';
 import { inr } from '../../../shared/util/format';
 import { PasswordField } from '../../auth/password-field';
+import { CouponField } from '../shared/coupon-field';
 import { ClinicFields, E164, clinicProfileForm, profileValue } from './clinic-fields';
 
 export const STEP_LABELS: Record<ProvisioningStep, string> = {
@@ -28,7 +29,7 @@ const slugify = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'
 @Component({
   selector: 'app-clinic-onboarding',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Icon, FieldError, ClinicFields, PasswordField],
+  imports: [ReactiveFormsModule, RouterLink, Icon, FieldError, ClinicFields, CouponField, PasswordField],
   templateUrl: './clinic-onboarding.html',
 })
 export class ClinicOnboardingPage {
@@ -56,6 +57,9 @@ export class ClinicOnboardingPage {
   protected readonly plans = signal<PlanWithCount[]>([]);
   protected readonly selectedPlan = computed(() => this.plans().find((p) => p.id === this.planValue()) ?? null);
   private readonly planValue = signal<number | null>(null);
+  protected readonly coupon = signal<CouponPreview | null>(null);
+  protected readonly couponError = signal<string | null>(null);
+  private readonly couponField = viewChild(CouponField);
   protected readonly errors = signal<Record<string, string[]>>({});
   protected readonly formError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -103,6 +107,7 @@ export class ClinicOnboardingPage {
     const groups = [[this.profile, this.slug], [this.planId], [this.admin]][this.step()] ?? [];
     groups.forEach((g) => g.markAllAsTouched());
     if (groups.some((g) => g.invalid)) return;
+    if (this.step() === 1 && !this.couponField()?.ready()) return;
     this.step.update((s) => Math.min(3, s + 1));
   }
 
@@ -125,7 +130,7 @@ export class ClinicOnboardingPage {
     this.formError.set(null);
     this.api
       .create({
-        ...profileValue(this.profile), slug: this.slug.value, subscription_plan_id: this.planId.value!,
+        ...profileValue(this.profile), slug: this.slug.value, subscription_plan_id: this.planId.value!, coupon_code: this.coupon()?.code ?? null,
         admin_user: { name: a.name.trim(), email: a.email.trim(), phone_number: a.phone_number || null, password: a.password },
       })
       .pipe(finalize(() => this.saving.set(false)))
@@ -139,8 +144,13 @@ export class ClinicOnboardingPage {
           const conflict = (e?.error?.errors ?? {}) as Record<string, string[]>;
           this.errors.set({ ...f, ...conflict });
           const keys = Object.keys({ ...f, ...conflict });
-          if (keys.some((k) => !k.startsWith('admin_user') && k !== 'subscription_plan_id')) this.step.set(0);
-          else if (keys.includes('subscription_plan_id')) this.step.set(1);
+          const onPlanStep = ['subscription_plan_id', 'coupon_code'];
+          if (keys.includes('coupon_code')) {
+            this.coupon.set(null);
+            this.couponError.set(this.errors()['coupon_code'][0]);
+          }
+          if (keys.some((k) => !k.startsWith('admin_user') && !onPlanStep.includes(k))) this.step.set(0);
+          else if (keys.some((k) => onPlanStep.includes(k))) this.step.set(1);
           else if (keys.length) this.step.set(2);
           this.formError.set(keys.length ? 'Fix the highlighted fields.' : apiErrorMessage(e));
         },

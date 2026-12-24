@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage, apiFieldErrors } from '../../../core/api/api-error';
 import { PlatformBillingService } from '../../../core/api/platform-billing.service';
@@ -26,7 +27,7 @@ const optionalLimit = [Validators.min(1), Validators.pattern(/^\d*$/)];
 @Component({
   selector: 'app-plans-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, CanDirective, ConfirmDialog, FieldError, Icon, StatusBadge],
+  imports: [ReactiveFormsModule, RouterLink, CanDirective, ConfirmDialog, FieldError, Icon, StatusBadge],
   template: `
     <div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
       <div class="flex flex-wrap items-end justify-between gap-3">
@@ -34,7 +35,11 @@ const optionalLimit = [Validators.min(1), Validators.pattern(/^\d*$/)];
           <h1 class="text-2xl font-semibold">Subscription plans</h1>
           <p class="text-sm text-muted">Price changes don’t affect existing subscriptions – they keep a snapshot.</p>
         </div>
-        <button *appCan="'platform.plan.create'" type="button" class="btn-primary h-10" (click)="openNew()"><app-icon name="plus" />New plan</button>
+        <div class="flex gap-2">
+          <!-- The bottom tabs on phones have no room for Coupons. -->
+          <a *appCan="'platform.coupon.view'" routerLink="/platform/coupons" class="btn-outline h-10 md:hidden"><app-icon name="coupon" />Coupons</a>
+          <button *appCan="'platform.plan.create'" type="button" class="btn-primary h-10" (click)="openNew()"><app-icon name="plus" />New plan</button>
+        </div>
       </div>
 
       @if (error(); as msg) {

@@ -3,10 +3,17 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../environment';
 import {
-  ApiResponse, Invoice, InvoiceInput, InvoiceStatus, Payment, PaymentInput, PaymentMode, PaymentStatus, PlanInput, PlanWithCount, Subscription,
+  ApiResponse, Coupon, CouponInput, CouponPreview, CouponStatus, Invoice, InvoiceInput, InvoiceStatus, Payment, PaymentInput, PaymentMode, PaymentStatus, PlanInput, PlanWithCount, Subscription,
   SubscriptionInput, SubscriptionStatus,
 } from '../models';
 import { toParams } from './params';
+
+export interface CouponFilters {
+  status?: CouponStatus | '';
+  search?: string;
+  page?: number;
+  per_page?: number;
+}
 
 export interface SubscriptionFilters {
   clinic_id?: number | '';
@@ -42,7 +49,7 @@ export interface PaymentFilters {
 /** Payment detail (§B5.3) — with gateway_payload and the reason of the last status change. */
 export type PaymentDetail = Payment & { status_reason: string | null };
 
-/** §B2 plans · §B3 subscriptions · §B4 invoices · §B5 payments (SSS). */
+/** §B2 plans · §B2a coupons · §B3 subscriptions · §B4 invoices · §B5 payments (SSS). */
 @Injectable({ providedIn: 'root' })
 export class PlatformBillingService {
   private readonly http = inject(HttpClient);
@@ -62,6 +69,32 @@ export class PlatformBillingService {
   }
   deletePlan(id: number): Observable<unknown> {
     return this.http.delete(`${this.base}/subscription-plans/${id}`);
+  }
+
+  // ── coupons ──
+  coupons(f: CouponFilters): Observable<ApiResponse<Coupon[]>> {
+    return this.http.get<ApiResponse<Coupon[]>>(`${this.base}/coupons`, { params: toParams(f) });
+  }
+  couponCounts(search: string): Observable<Record<CouponStatus | 'all', number>> {
+    return this.http.get<ApiResponse<Record<CouponStatus | 'all', number>>>(`${this.base}/coupons/counts`, { params: toParams({ search }) }).pipe(map((r) => r.data));
+  }
+  coupon(id: number): Observable<Coupon> {
+    return this.http.get<ApiResponse<Coupon>>(`${this.base}/coupons/${id}`).pipe(map((r) => r.data));
+  }
+  createCoupon(body: CouponInput): Observable<Coupon> {
+    return this.http.post<ApiResponse<Coupon>>(`${this.base}/coupons`, body).pipe(map((r) => r.data));
+  }
+  updateCoupon(id: number, body: CouponInput): Observable<Coupon> {
+    return this.http.put<ApiResponse<Coupon>>(`${this.base}/coupons/${id}`, body).pipe(map((r) => r.data));
+  }
+  deleteCoupon(id: number): Observable<unknown> {
+    return this.http.delete(`${this.base}/coupons/${id}`);
+  }
+  /** Checks a code and prices the invoice; saves nothing. No clinic yet while onboarding. */
+  previewCoupon(code: string, planId: number, clinicId: number | null): Observable<CouponPreview> {
+    return this.http
+      .post<ApiResponse<CouponPreview>>(`${this.base}/coupons/preview`, { coupon_code: code, subscription_plan_id: planId, clinic_id: clinicId })
+      .pipe(map((r) => r.data));
   }
 
   // ── subscriptions ──

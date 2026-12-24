@@ -38,6 +38,7 @@ export interface ClinicFilters {
 export interface ClinicCreateInput extends ClinicUpdateInput {
   slug: string;
   subscription_plan_id: number;
+  coupon_code: string | null;
   admin_user: { name: string; email: string; phone_number: string | null; password: string };
 }
 

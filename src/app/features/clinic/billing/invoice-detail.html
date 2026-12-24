@@ -40,12 +40,12 @@
           <thead>
             <tr class="border-b border-border text-left text-xs text-muted">
               <th class="py-2.5 font-semibold">Description</th>
-              <th class="py-2.5 text-right font-semibold">Amount</th>
+              <th class="py-2.5 text-right font-semibold">{{ i.coupon_code ? 'Amount incl. GST' : 'Amount' }}</th>
             </tr>
           </thead>
           <tbody>
             @for (l of lines(); track $index) {
-              <tr class="border-b border-slate-100">
+              <tr class="border-b border-slate-100" [class]="l.amount < 0 ? 'font-semibold text-primary-ink' : ''">
                 <td class="py-3.5 pr-4">{{ l.description }}@if (l.detail) { <div class="text-xs text-muted">{{ l.detail }}</div> }</td>
                 <td class="py-3.5 text-right align-top tabular-nums">{{ inr(l.amount) }}</td>
               </tr>
@@ -54,7 +54,7 @@
         </table>
 
         <div class="grid w-full max-w-80 grid-cols-[1fr_auto] gap-2 self-end text-sm tabular-nums">
-          <span class="text-muted">Subtotal</span><span class="text-right">{{ inr(i.subtotal) }}</span>
+          <span class="text-muted">{{ i.coupon_code ? 'Subtotal before GST' : 'Subtotal' }}</span><span class="text-right">{{ inr(i.subtotal) }}</span>
           <span class="text-muted">GST {{ gstRate() }}%</span><span class="text-right">{{ inr(i.tax_amount) }}</span>
           <span class="border-t border-border pt-2 font-bold">Total</span><span class="border-t border-border pt-2 text-right font-bold">{{ inr(i.total_amount) }}</span>
           @if (i.amount_paid) { <span class="text-green-800">Paid</span><span class="text-right text-green-800">− {{ inr(i.amount_paid) }}</span> }
@@ -65,6 +65,9 @@
             <span class="col-span-2 rounded-md bg-slate-100 px-3 py-2 text-center text-[13px] text-slate-600">This invoice was voided and is not payable.</span>
           }
         </div>
+        @if (i.coupon_code) {
+          <p class="flex items-center gap-2.5 rounded-2xl bg-mint-pale px-4 py-3 font-semibold text-primary-ink"><app-icon name="coupon" />You saved {{ inr(i.discount_amount) }} with {{ i.coupon_code }}</p>
+        }
       </article>
 
       <aside class="card flex flex-[1_1_320px] flex-col gap-3 p-5 print:hidden">
