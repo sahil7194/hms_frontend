@@ -1,6 +1,6 @@
 import { Environment } from './environment.model';
 
-/** Staging (`npm run build:stg` → dist/stg). */
+/** Staging (`npm run build:stg`). */
 export const environment: Environment = {
   name: 'staging',
   production: false,

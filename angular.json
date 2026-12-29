@@ -16,6 +16,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "outputPath": "dist/frontend",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [
@@ -26,8 +27,7 @@
             ],
             "styles": [
               "src/styles.css"
-            ],
-            "outputPath": "dist/dev"
+            ]
           },
           "configurations": {
             "production": {
@@ -44,7 +44,6 @@
                 }
               ],
               "outputHashing": "all",
-              "outputPath": "dist/prod",
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
@@ -66,7 +65,6 @@
                 }
               ],
               "outputHashing": "all",
-              "outputPath": "dist/stg",
               "sourceMap": {
                 "scripts": true,
                 "styles": false,

@@ -1,6 +1,6 @@
 import { Environment } from './environment.model';
 
-/** Production (`npm run build:prod` → dist/prod). */
+/** Production (`npm run build`, what Railpack deploys). */
 export const environment: Environment = {
   name: 'production',
   production: true,

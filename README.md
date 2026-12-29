@@ -31,15 +31,19 @@ For a complete list of available schematics (such as `components`, `directives`,
 ng generate --help
 ```
 
-## Building
+## Building and deploying
 
-To build the project run:
+Every build goes to `dist/frontend/browser`, replacing the last one. Railpack reads that path from `angular.json` and
+serves the files as a static site, so keep one `outputPath` for all configurations.
 
-```bash
-ng build
-```
+| Command | API address |
+| --- | --- |
+| `npm run build` | `environment.prod.ts`; this is what Railpack runs on deploy |
+| `npm run build:prod` | the same production build |
+| `npm run build:stg` | `environment.stg.ts` |
+| `npm run build:dev` | `environment.ts` (local backend), unminified |
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+The backend must allow the deployed site's address in its CORS settings.
 
 ## Running unit tests
 
