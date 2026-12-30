@@ -1,0 +1,111 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/platform/campaigns" class="font-semibold text-primary hover:text-primary-hover">Campaigns</a> /
+    @if (id()) { <a [routerLink]="backUrl()" class="font-semibold text-primary hover:text-primary-hover">{{ campaign()?.name ?? '…' }}</a> / }
+    <span class="font-medium text-ink">{{ id() ? 'Edit' : 'New campaign' }}</span>
+  </nav>
+  <h1 class="text-2xl font-semibold">{{ id() ? 'Edit campaign' : 'New campaign' }}</h1>
+
+  @if (loadError(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span><button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  } @else if (id() && !campaign()) {
+    <p class="text-muted">Loading…</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="flex flex-wrap items-start gap-5">
+      <div class="card flex min-w-0 flex-[999_1_480px] flex-col gap-6 p-5 max-md:basis-full">
+        <section class="grid gap-5 sm:grid-cols-2" aria-labelledby="cf-campaign">
+          <h2 id="cf-campaign" class="text-base font-semibold sm:col-span-2">Campaign</h2>
+          <div>
+            <label for="cf-name" class="label">Name</label>
+            <input id="cf-name" formControlName="name" maxlength="100" autocomplete="off" class="input h-11" aria-describedby="cf-name-hint" />
+            <p id="cf-name-hint" class="mt-1.5 text-[13px] text-muted">Only your team sees this.</p>
+            <app-field-error [control]="form.controls.name" [server]="errors()['name']" requiredText="Enter a name." />
+          </div>
+          <div>
+            <label for="cf-slug" class="label">Slug</label>
+            <input id="cf-slug" formControlName="slug" autocomplete="off" autocapitalize="none" spellcheck="false" class="input h-11 font-mono font-semibold read-only:bg-bg" [readOnly]="!!id()" aria-describedby="cf-slug-hint" />
+            <p id="cf-slug-hint" class="mt-1.5 text-[13px] text-muted">{{ id() ? 'Can’t be changed.' : '2 to 4 letters or digits. Can’t be changed later.' }}</p>
+            <app-field-error [control]="form.controls.slug" [server]="errors()['slug']" requiredText="Enter a slug." />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="cf-page" class="label">Page to open</label>
+            <select id="cf-page" formControlName="landing_path" class="input h-11">
+              @for (p of pages(); track p.path) { <option [value]="p.path">{{ p.label }}</option> }
+            </select>
+            <app-field-error [server]="errors()['landing_path']" />
+          </div>
+          <div>
+            <label for="cf-starts" class="label">Starts</label>
+            <input id="cf-starts" type="date" formControlName="starts_on" class="input h-11" />
+            <app-field-error [control]="form.controls.starts_on" [server]="errors()['starts_on']" requiredText="Choose a start date." />
+          </div>
+          <div>
+            <label for="cf-ends" class="label">Ends <span class="font-normal text-muted">(optional)</span></label>
+            <input id="cf-ends" type="date" formControlName="ends_on" [min]="value().starts_on" class="input h-11" aria-describedby="cf-ends-hint" />
+            <p id="cf-ends-hint" class="mt-1.5 text-[13px] text-muted">Leave empty for no end date.</p>
+            <app-field-error [server]="errors()['ends_on']" />
+          </div>
+        </section>
+
+        <section class="grid gap-5 border-t border-slate-100 pt-6 sm:grid-cols-2" aria-labelledby="cf-utm">
+          <div class="sm:col-span-2">
+            <h2 id="cf-utm" class="text-base font-semibold">UTM tags</h2>
+            <p class="mt-0.5 text-[13px] text-muted">Added to the link so visits can be told apart.</p>
+          </div>
+          <div>
+            <label for="cf-source" class="label font-mono">utm_source</label>
+            <input id="cf-source" formControlName="utm_source" maxlength="60" autocomplete="off" autocapitalize="none" placeholder="whatsapp" class="input h-11" aria-describedby="cf-source-hint" />
+            <p id="cf-source-hint" class="mt-1.5 text-[13px] text-muted">Where the link is shared.</p>
+            <app-field-error [control]="form.controls.utm_source" [server]="errors()['utm_source']" requiredText="Enter a source." />
+          </div>
+          <div>
+            <label for="cf-medium" class="label font-mono">utm_medium</label>
+            <input id="cf-medium" formControlName="utm_medium" maxlength="60" autocomplete="off" autocapitalize="none" placeholder="message" class="input h-11" aria-describedby="cf-medium-hint" />
+            <p id="cf-medium-hint" class="mt-1.5 text-[13px] text-muted">The kind of channel.</p>
+            <app-field-error [control]="form.controls.utm_medium" [server]="errors()['utm_medium']" requiredText="Enter a medium." />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="cf-utm-campaign" class="label"><span class="font-mono">utm_campaign</span>&ngsp;<span class="font-normal text-muted">(optional)</span></label>
+            <input id="cf-utm-campaign" formControlName="utm_campaign" maxlength="60" autocomplete="off" autocapitalize="none" class="input h-11" aria-describedby="cf-utm-campaign-hint" />
+            <p id="cf-utm-campaign-hint" class="mt-1.5 text-[13px] text-muted">Uses the slug if left empty.</p>
+            <app-field-error [server]="errors()['utm_campaign']" />
+          </div>
+          <div>
+            <label for="cf-term" class="label"><span class="font-mono">utm_term</span>&ngsp;<span class="font-normal text-muted">(optional)</span></label>
+            <input id="cf-term" formControlName="utm_term" maxlength="60" autocomplete="off" autocapitalize="none" class="input h-11" aria-describedby="cf-term-hint" />
+            <p id="cf-term-hint" class="mt-1.5 text-[13px] text-muted">Search keyword, for paid ads.</p>
+            <app-field-error [server]="errors()['utm_term']" />
+          </div>
+          <div>
+            <label for="cf-content" class="label"><span class="font-mono">utm_content</span>&ngsp;<span class="font-normal text-muted">(optional)</span></label>
+            <input id="cf-content" formControlName="utm_content" maxlength="60" autocomplete="off" autocapitalize="none" class="input h-11" aria-describedby="cf-content-hint" />
+            <p id="cf-content-hint" class="mt-1.5 text-[13px] text-muted">Which ad or button.</p>
+            <app-field-error [server]="errors()['utm_content']" />
+          </div>
+        </section>
+      </div>
+
+      <div class="flex min-w-0 flex-[1_1_340px] flex-col gap-5 max-md:basis-full">
+        <section class="card flex flex-col gap-4 p-5" aria-labelledby="cf-preview">
+          <h2 id="cf-preview" class="text-base font-semibold">Link preview</h2>
+          <div>
+            <p class="text-[13px] text-muted">Short link</p>
+            <p class="mt-1 font-mono text-[15px] font-semibold break-all">{{ shortLink() }}</p>
+          </div>
+          <div>
+            <p class="text-[13px] text-muted">Opens this page</p>
+            <p class="mt-1 rounded-md bg-bg p-3 font-mono text-[13px] leading-relaxed break-all text-slate-700">{{ fullLink() }}</p>
+          </div>
+          @if (!id()) { <p class="text-[13px] text-muted">You can copy the link once the campaign is saved.</p> }
+        </section>
+        @if (formError(); as m) { <p role="alert" class="rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">{{ m }}</p> }
+        <div class="flex gap-2">
+          <a [routerLink]="backUrl()" class="btn-outline h-11 flex-1">Cancel</a>
+          <button type="submit" class="btn-primary h-11 flex-1" [disabled]="saving()">{{ saving() ? 'Saving…' : id() ? 'Save changes' : 'Save campaign' }}</button>
+        </div>
+      </div>
+    </form>
+  }
+</div>

@@ -30,6 +30,8 @@ const PLATFORM_HOMES: [string, string][] = [
   ['platform.invoice.view', '/platform/invoices'],
   ['platform.plan.view', '/platform/plans'],
   ['platform.user.view', '/platform/users'],
+  ['platform.lead.view', '/platform/leads'],
+  ['platform.campaign.view', '/platform/campaigns'],
 ];
 
 @Injectable({ providedIn: 'root' })

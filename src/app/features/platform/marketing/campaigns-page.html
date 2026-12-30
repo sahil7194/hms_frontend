@@ -1,0 +1,110 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <app-website-tabs />
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="flex min-w-0 flex-[1_1_300px] flex-col gap-1">
+      <h1 class="text-2xl font-semibold">Campaigns</h1>
+      <p class="text-sm text-muted">Trackable links for your marketing, and the leads each one brings</p>
+    </div>
+    <a *appCan="'platform.campaign.create'" routerLink="/platform/campaigns/new" class="btn-primary h-11 max-md:w-full"><app-icon name="plus" [size]="16" />New campaign</a>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+    @for (k of kpis(); track k.label) {
+      <div class="card flex flex-col gap-1 p-4 max-lg:last:col-span-2">
+        <span class="text-[13px] text-muted">{{ k.label }}</span>
+        <span class="text-[26px] font-bold tabular-nums">{{ k.value?.toLocaleString('en-IN') ?? '—' }}</span>
+      </div>
+    }
+  </div>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="card">
+    <div class="flex flex-wrap gap-2.5 border-b border-border px-4 py-3.5">
+      <label class="flex h-11 flex-[1_1_260px] items-center gap-2 rounded-md border border-slate-300 bg-surface px-3 text-muted focus-within:border-primary">
+        <app-icon name="search" [size]="16" />
+        <input aria-label="Search campaigns" placeholder="Search name or slug" class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
+          [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+      </label>
+      <select aria-label="Status" class="input h-11 w-auto font-medium max-md:flex-1" [ngModel]="status()" (ngModelChange)="status.set($event); refilter()">
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="paused">Paused</option>
+        <option value="ended">Ended</option>
+      </select>
+      <select aria-label="Source" class="input h-11 w-auto min-w-0 font-medium max-md:flex-1" [ngModel]="source()" (ngModelChange)="source.set($event); refilter()">
+        <option value="">All sources</option>
+        @for (s of summary()?.sources; track s) { <option [value]="s">{{ s }}</option> }
+      </select>
+    </div>
+
+    @if (rows().length) {
+      <div class="relative hidden overflow-x-auto md:block">
+        <table class="w-full min-w-[980px] border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-left text-xs text-muted">
+              <th scope="col" class="px-4 py-3 font-semibold">Campaign</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Slug</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Source / medium</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Opens</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Runs</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Visits</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Leads</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Status</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody [class.opacity-60]="loading()">
+            @for (c of rows(); track c.id) {
+              <tr class="border-t border-slate-100">
+                <th scope="row" class="max-w-[240px] px-4 py-3 text-left font-semibold break-words"><a [routerLink]="['/platform/campaigns', c.id]" class="hover:text-primary">{{ c.name }}</a></th>
+                <td class="px-4 py-3"><span class="rounded-sm bg-primary-soft px-2 py-0.5 font-mono text-[13px] font-semibold text-primary-ink">{{ c.slug }}</span></td>
+                <td class="max-w-[200px] px-4 py-3"><div class="truncate" [title]="c.utm_source">{{ c.utm_source }}</div><div class="truncate text-[13px] text-muted" [title]="c.utm_medium">{{ c.utm_medium }}</div></td>
+                <td class="px-4 py-3">{{ landingLabel(c.landing_path) }}</td>
+                <td class="px-4 py-3 whitespace-nowrap tabular-nums">{{ c.starts_on }}<div class="text-[13px] text-muted">{{ c.ends_on ? 'to ' + c.ends_on : 'No end date' }}</div></td>
+                <td class="px-4 py-3 text-right tabular-nums">{{ c.visits.toLocaleString('en-IN') }}</td>
+                <td class="px-4 py-3 text-right font-semibold tabular-nums">{{ c.leads.toLocaleString('en-IN') }}</td>
+                <td class="px-4 py-3"><app-status-badge [status]="c.status" /></td>
+                <td class="px-4 py-3 text-right"><a [routerLink]="['/platform/campaigns', c.id]" [attr.aria-label]="'Open ' + c.name" class="text-[13px] font-semibold text-primary hover:text-primary-hover">Open</a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="divide-y divide-slate-100 md:hidden" [class.opacity-60]="loading()">
+        @for (c of rows(); track c.id) {
+          <li>
+            <a [routerLink]="['/platform/campaigns', c.id]" class="flex flex-col gap-1.5 px-4 py-3">
+              <span class="flex items-center justify-between gap-2"><span class="truncate font-semibold">{{ c.name }}</span><app-status-badge [status]="c.status" /></span>
+              <span class="flex items-center gap-2 text-[13px] text-muted">
+                <span class="rounded-sm bg-primary-soft px-2 py-0.5 font-mono font-semibold text-primary-ink">{{ c.slug }}</span>
+                <span class="truncate">{{ c.utm_source }} / {{ c.utm_medium }}</span>
+              </span>
+              <span class="text-[13px] text-muted tabular-nums">{{ c.visits.toLocaleString('en-IN') }} visits · {{ c.leads.toLocaleString('en-IN') }} leads</span>
+            </a>
+          </li>
+        }
+      </ul>
+      <app-pagination [meta]="meta()" noun="campaigns" (page)="page.set($event); load()" />
+    } @else {
+      <div class="px-6 py-12 text-center">
+        @if (loading()) { <p class="text-muted">Loading campaigns…</p> }
+        @else if (error()) { <p class="text-muted">No campaigns to show.</p> }
+        @else if (filtered()) {
+          <p class="mb-3.5 text-base font-semibold">No campaigns match these filters.</p>
+          <button type="button" class="btn-outline h-11" (click)="clear()">Show all campaigns</button>
+        } @else {
+          <p class="text-base font-semibold">No campaigns yet.</p>
+          <p class="mt-1 text-muted">Create one to get a short link you can share.</p>
+        }
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,106 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/platform/leads" class="font-semibold text-primary hover:text-primary-hover">Website leads</a> / <span class="font-medium text-ink">{{ lead()?.name ?? '…' }}</span>
+  </nav>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span><button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  } @else if (!lead()) {
+    <p class="text-muted">Loading…</p>
+  }
+
+  @if (lead(); as l) {
+    <header class="flex flex-wrap items-start gap-4">
+      <div class="flex min-w-0 flex-[1_1_280px] items-start gap-4">
+        <span aria-hidden="true" class="inline-flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-xl font-bold text-primary-ink">{{ l.name.charAt(0).toUpperCase() }}</span>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 class="min-w-0 text-2xl font-semibold break-words">{{ l.name }}</h1>
+            <app-status-badge [status]="l.status" />
+          </div>
+          <p class="mt-0.5 text-sm break-words text-muted">{{ l.role }} · {{ l.organisation }} · <span class="whitespace-nowrap">received {{ stamp(l.created_at) }}</span></p>
+        </div>
+      </div>
+      @if (canEdit) {
+        <div class="flex flex-wrap gap-2 max-md:w-full">
+          @if (l.status === 'closed') {
+            <button type="button" class="btn-outline h-11 max-md:flex-1" [disabled]="busy()" (click)="setStatus(l.contacted_at ? 'contacted' : 'new')">Reopen lead</button>
+          } @else {
+            <button type="button" class="btn-outline h-11 max-md:flex-1" [disabled]="busy()" (click)="setStatus('closed')">Close lead</button>
+          }
+          @if (l.status === 'new') {
+            <button type="button" class="btn-primary h-11 max-md:flex-1" [disabled]="busy()" (click)="setStatus('contacted')"><app-icon name="check" />Mark contacted</button>
+          }
+        </div>
+      }
+    </header>
+
+    <div class="flex flex-wrap items-start gap-5">
+      <section class="card min-w-0 flex-[999_1_480px] max-md:basis-full" aria-labelledby="ld-message">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+          <h2 id="ld-message" class="text-base font-semibold">Message</h2>
+          <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-ink">{{ l.topic }}</span>
+        </div>
+        <p class="max-w-[68ch] p-5 text-[15px] leading-relaxed break-words whitespace-pre-line">{{ l.message }}</p>
+      </section>
+
+      <div class="flex min-w-0 flex-[1_1_340px] flex-col gap-5 max-md:basis-full">
+        <section class="card flex flex-col gap-4 p-5" aria-labelledby="ld-contact">
+          <h2 id="ld-contact" class="text-base font-semibold">Contact details</h2>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+            <dt class="text-muted">Mobile</dt><dd class="tabular-nums">{{ prettyPhone(l.phone) }}</dd>
+            <dt class="text-muted">Email</dt><dd class="break-all">{{ l.email }}</dd>
+            <dt class="text-muted">Clinic</dt><dd class="break-words">{{ l.organisation }}</dd>
+            <dt class="text-muted">Role</dt><dd>{{ l.role }}</dd>
+          </dl>
+          <div class="flex gap-2">
+            <a [href]="'tel:' + l.phone" class="btn-outline h-11 flex-1"><app-icon name="phone" [size]="16" />Call</a>
+            <a [href]="'mailto:' + l.email" class="btn-outline h-11 flex-1"><app-icon name="mail" [size]="16" />Email</a>
+          </div>
+        </section>
+
+        <section class="card p-5" aria-labelledby="ld-campaign">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="ld-campaign" class="text-base font-semibold">Campaign</h2>
+            @if (l.campaign && canSeeCampaign) { <a [routerLink]="['/platform/campaigns', l.campaign.id]" class="text-[13px] font-semibold text-primary hover:text-primary-hover">View campaign</a> }
+          </div>
+          @if (canEdit) {
+            <p class="mt-0.5 text-[13px] text-muted">Filled in from the link the visitor used.</p>
+            <form class="mt-4 flex flex-col gap-4" (ngSubmit)="saveCampaign()">
+              <div>
+                <label for="ld-slug" class="label">Campaign slug</label>
+                <select id="ld-slug" name="slug" class="input h-11" [ngModel]="slug()" (ngModelChange)="slug.set($event)">
+                  <option value="">No campaign</option>
+                  @for (c of options(); track c.id) { <option [value]="c.slug">{{ c.slug }} – {{ c.name }}</option> }
+                </select>
+                <app-field-error [server]="errors()['campaign_slug']" />
+              </div>
+              <div>
+                <label for="ld-source" class="label font-mono">utm_source</label>
+                <input id="ld-source" name="source" maxlength="60" autocomplete="off" class="input h-11" [ngModel]="source()" (ngModelChange)="source.set($event)" />
+                <app-field-error [server]="errors()['utm_source']" />
+              </div>
+              <button type="submit" class="btn-outline h-11 self-start" [disabled]="!changed() || saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+            </form>
+          } @else {
+            <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+              <dt class="text-muted">Campaign slug</dt><dd>{{ l.campaign ? l.campaign.slug + ' – ' + l.campaign.name : 'None' }}</dd>
+              <dt class="font-mono text-muted">utm_source</dt><dd class="break-all">{{ l.utm_source ?? 'None' }}</dd>
+            </dl>
+          }
+        </section>
+
+        <section class="card flex flex-col gap-4 p-5" aria-labelledby="ld-status">
+          <h2 id="ld-status" class="text-base font-semibold">Status</h2>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+            <dt class="text-muted">Now</dt><dd><app-status-badge [status]="l.status" /></dd>
+            <dt class="text-muted">Received</dt><dd class="tabular-nums">{{ stamp(l.created_at) }}</dd>
+            <dt class="text-muted">Contacted</dt><dd class="tabular-nums">{{ l.contacted_at ? stamp(l.contacted_at) : 'Not yet' }}</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  }
+</div>

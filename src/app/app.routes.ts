@@ -35,6 +35,7 @@ export const routes: Routes = [
       { path: 'account', title: 'My account', loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage) },
       featureModule('clinics', 'platform.clinic.view', () => import('./features/platform/clinics/clinics.routes').then((m) => m.PLATFORM_CLINIC_ROUTES)),
       { path: '', loadChildren: () => import('./features/platform/billing/billing.routes').then((m) => m.PLATFORM_BILLING_ROUTES) },
+      { path: '', loadChildren: () => import('./features/platform/marketing/marketing.routes').then((m) => m.PLATFORM_MARKETING_ROUTES) },
       { path: '', loadChildren: () => import('./features/platform/access/access.routes').then((m) => m.PLATFORM_ACCESS_ROUTES) },
     ],
   },

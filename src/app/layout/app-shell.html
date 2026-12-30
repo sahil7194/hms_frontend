@@ -37,6 +37,9 @@
               : (rla.isActive ? 'bg-primary-soft font-semibold text-primary-ink' : 'font-medium text-slate-700 hover:bg-bg')">
             <app-icon [name]="it.icon" />
             <span class="hidden flex-1 lg:inline">{{ it.label }}</span>
+            @if (it.badge === 'new-leads' && newLeads.count()) {
+              <span class="hidden rounded-full bg-sun px-2 py-px text-xs font-bold text-navy tabular-nums lg:inline">{{ newLeads.count() }}<span class="sr-only"> new</span></span>
+            }
           </a>
         }
       </div>

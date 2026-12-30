@@ -6,6 +6,8 @@ export interface NavItem {
   path: string;
   /** Hidden unless the user holds any of these. */
   permission?: string | string[];
+  /** Count shown next to the label. */
+  badge?: 'new-leads';
   /** Shown in the mobile bottom bar. */
   mobile?: boolean;
 }
@@ -50,6 +52,13 @@ export const PLATFORM_NAV: NavGroup[] = [
     label: 'Tenants',
     items: [
       { label: 'Clinics', icon: 'clinics', path: '/platform/clinics', permission: 'platform.clinic.view', mobile: true },
+    ],
+  },
+  {
+    label: 'Website',
+    items: [
+      { label: 'Leads', icon: 'mail', path: '/platform/leads', permission: 'platform.lead.view', mobile: true, badge: 'new-leads' },
+      { label: 'Campaigns', icon: 'campaign', path: '/platform/campaigns', permission: 'platform.campaign.view' },
     ],
   },
   {

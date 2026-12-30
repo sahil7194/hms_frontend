@@ -5,4 +5,6 @@ export interface Environment {
   production: boolean;
   /** Backend base URL, contract §0.1. */
   apiBaseUrl: string;
+  /** Origin of the marketing website (no trailing slash). Campaign links start with it. */
+  websiteUrl: string;
 }

@@ -10,3 +10,4 @@ export * from './consultation';
 export * from './medicine';
 export * from './settings';
 export * from './billing';
+export * from './marketing';

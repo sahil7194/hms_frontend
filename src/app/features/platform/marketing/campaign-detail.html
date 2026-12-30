@@ -1,0 +1,103 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/platform/campaigns" class="font-semibold text-primary hover:text-primary-hover">Campaigns</a> / <span class="font-medium text-ink">{{ campaign()?.name ?? '…' }}</span>
+  </nav>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span><button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  } @else if (!campaign()) {
+    <p class="text-muted">Loading…</p>
+  }
+
+  @if (campaign(); as c) {
+    <header class="flex flex-wrap items-start gap-4">
+      <div class="min-w-0 flex-[1_1_280px]">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <h1 class="min-w-0 text-2xl font-semibold break-words">{{ c.name }}</h1>
+          <app-status-badge [status]="c.status" />
+        </div>
+        <p class="mt-0.5 text-sm text-muted tabular-nums">{{ c.starts_on }} {{ c.ends_on ? 'to ' + c.ends_on : '· no end date' }}</p>
+      </div>
+      @if (canEdit) {
+        <div class="flex flex-wrap gap-2 max-md:w-full">
+          @if (c.status === 'paused') {
+            <button type="button" class="btn-outline h-11 max-md:flex-1" [disabled]="busy()" (click)="setPaused(false)">Resume</button>
+          } @else if (c.status !== 'ended') {
+            <button type="button" class="btn-outline h-11 max-md:flex-1" [disabled]="busy()" (click)="setPaused(true)">Pause</button>
+          }
+          <a [routerLink]="['/platform/campaigns', c.id, 'edit']" class="btn-outline h-11 max-md:flex-1">Edit</a>
+        </div>
+      }
+    </header>
+
+    @if (c.status !== 'active') {
+      <p class="rounded-md border border-border bg-surface px-3.5 py-3 text-sm text-slate-700">
+        {{ c.status === 'scheduled' ? 'Starts on ' + c.starts_on + '. Until then' : c.status === 'paused' ? 'While this campaign is paused,' : 'This campaign has ended:' }} the short link still opens the page, but visits aren’t counted.
+      </p>
+    }
+
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      @for (k of kpis(); track k.label) {
+        <div class="card flex flex-col gap-1 p-4 max-lg:last:col-span-2">
+          <span class="text-[13px] text-muted">{{ k.label }}</span>
+          <span class="text-[26px] font-bold tabular-nums">{{ k.value }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-start gap-5">
+      <div class="flex min-w-0 flex-[999_1_480px] flex-col gap-5 max-md:basis-full">
+        <section class="card flex flex-col gap-5 p-5" aria-labelledby="cd-links">
+          <h2 id="cd-links" class="text-base font-semibold">Links</h2>
+          @for (l of links(); track l.label) {
+            <div>
+              <p class="text-[13px] font-medium">{{ l.label }}</p>
+              <div class="mt-1.5 flex items-center gap-2">
+                <p class="min-w-0 flex-1 rounded-md bg-bg px-3 py-2.5 font-mono text-[13px] leading-relaxed break-all">{{ bareUrl(l.url) }}</p>
+                <button type="button" class="btn-outline h-11" [attr.aria-label]="'Copy ' + l.label.toLowerCase()" (click)="copy(l.url)">Copy</button>
+              </div>
+              <p class="mt-1.5 text-[13px] text-muted">{{ l.hint }}</p>
+            </div>
+          }
+        </section>
+
+        @if (canSeeLeads) {
+          <section class="card" aria-labelledby="cd-leads">
+            <div class="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
+              <h2 id="cd-leads" class="text-base font-semibold">Leads from this campaign</h2>
+              @if (leads()?.length) { <a routerLink="/platform/leads" [queryParams]="{ campaign: c.slug }" class="text-[13px] font-semibold text-primary hover:text-primary-hover">View all</a> }
+            </div>
+            @if (leadsError(); as msg) {
+              <p role="alert" class="px-5 py-6 text-sm text-red-800">{{ msg }} <button type="button" class="font-semibold underline" (click)="loadLeads(c.slug)">Retry</button></p>
+            } @else if (!leads()) {
+              <p class="px-5 py-6 text-sm text-muted">Loading leads…</p>
+            } @else {
+              <ul class="divide-y divide-slate-100">
+                @for (l of leads(); track l.id) {
+                  <li>
+                    <a [routerLink]="['/platform/leads', l.id]" class="flex items-center gap-3 px-5 py-3 text-sm hover:bg-bg">
+                      <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{{ l.name }}</span><span class="block truncate text-[13px] text-muted">{{ l.organisation }} · {{ l.topic }}</span></span>
+                      <span class="hidden text-[13px] text-muted tabular-nums sm:block">{{ stampDate(l.created_at) }}</span>
+                      <app-status-badge [status]="l.status" />
+                    </a>
+                  </li>
+                } @empty { <li class="px-5 py-6 text-sm text-muted">No leads from this campaign yet.</li> }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+
+      <section class="card flex min-w-0 flex-[1_1_340px] flex-col gap-4 p-5 max-md:basis-full" aria-labelledby="cd-setup">
+        <h2 id="cd-setup" class="text-base font-semibold">Setup</h2>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+          @for (s of setup(); track s.label) {
+            <dt class="text-muted" [class.font-mono]="s.label.startsWith('utm_')">{{ s.label }}</dt><dd class="break-all" [class.text-muted]="!s.value">{{ s.value ?? 'Not set' }}</dd>
+          }
+        </dl>
+      </section>
+    </div>
+  }
+</div>
