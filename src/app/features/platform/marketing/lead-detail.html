@@ -54,6 +54,7 @@
             <dt class="text-muted">Email</dt><dd class="break-all">{{ l.email }}</dd>
             <dt class="text-muted">Clinic</dt><dd class="break-words">{{ l.organisation }}</dd>
             <dt class="text-muted">Role</dt><dd>{{ l.role }}</dd>
+            <dt class="text-muted">Plan</dt><dd>{{ planLabel(l) ?? 'None picked' }}</dd>
           </dl>
           <div class="flex gap-2">
             <a [href]="'tel:' + l.phone" class="btn-outline h-11 flex-1"><app-icon name="phone" [size]="16" />Call</a>
@@ -89,6 +90,14 @@
               <dt class="text-muted">Campaign slug</dt><dd>{{ l.campaign ? l.campaign.slug + ' – ' + l.campaign.name : 'None' }}</dd>
               <dt class="font-mono text-muted">utm_source</dt><dd class="break-all">{{ l.utm_source ?? 'None' }}</dd>
             </dl>
+          }
+          @if (link().length) {
+            <div class="mt-5 border-t border-border pt-4">
+              <h3 class="text-sm font-semibold">What the link carried</h3>
+              <dl class="mt-2.5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+                @for (p of link(); track p.key) { <dt class="font-mono text-muted">{{ p.key }}</dt><dd class="break-all">{{ p.value }}</dd> }
+              </dl>
+            </div>
           }
         </section>
 

@@ -7,6 +7,17 @@ export interface CampaignRef {
   name: string;
 }
 
+/** What the visitor's campaign link carried; only the parts it had. */
+export interface LeadMetadata {
+  campaign_slug?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_term?: string;
+  utm_content?: string;
+  landing_page?: string;
+}
+
 /** §B6.1 A message from the website's Contact us page. */
 export interface Lead {
   id: number;
@@ -21,6 +32,10 @@ export interface Lead {
   /** Null when the visitor came without a campaign link. */
   campaign: CampaignRef | null;
   utm_source: string | null;
+  /** Picked on the website's pricing page: 'clinic'. Not a subscription plan code. */
+  plan: string | null;
+  plan_users: number | null;
+  metadata: LeadMetadata | null;
   contacted_at: string | null;
   created_at: string;
   updated_at: string;

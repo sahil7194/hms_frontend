@@ -13,7 +13,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge';
 import { ToastService } from '../../../shared/ui/toast';
 import { stamp } from '../../../shared/util/account';
 import { prettyPhone } from '../../../shared/util/format';
-import { tagValue } from './marketing-util';
+import { linkParts, planLabel, tagValue } from './marketing-util';
 
 const DONE: Record<LeadStatus, string> = { new: 'Lead reopened', contacted: 'Marked contacted', closed: 'Lead closed' };
 
@@ -35,6 +35,7 @@ export class LeadDetailPage {
 
   protected readonly stamp = stamp;
   protected readonly prettyPhone = prettyPhone;
+  protected readonly planLabel = planLabel;
   protected readonly canEdit = this.auth.hasPermission('platform.lead.update');
   protected readonly canSeeCampaign = this.auth.hasPermission('platform.campaign.view');
 
@@ -58,6 +59,8 @@ export class LeadDetailPage {
     const all = this.campaigns();
     return own && !all.some((c) => c.id === own.id) ? [own, ...all] : all;
   });
+
+  protected readonly link = computed(() => linkParts(this.lead()?.metadata ?? null));
 
   constructor() {
     effect(() => this.load(Number(this.id())));
