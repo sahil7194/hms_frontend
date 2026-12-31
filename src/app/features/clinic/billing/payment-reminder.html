@@ -1,0 +1,63 @@
+<div class="flex min-h-dvh flex-col bg-bg px-4 py-6 sm:px-12 sm:py-8">
+  <header class="flex items-center justify-between gap-4">
+    <app-logo [size]="30" />
+    <button type="button" class="inline-flex h-11 items-center font-semibold text-primary hover:text-primary-hover" (click)="auth.logout()">Sign out</button>
+  </header>
+
+  <div class="flex flex-1 items-center justify-center py-8">
+    @if (first(); as d) {
+      <main class="flex w-full max-w-[1100px] flex-col overflow-hidden rounded-[32px] border border-border bg-surface shadow-[0_40px_90px_-40px_rgba(23,59,87,0.35)] lg:flex-row">
+        <div class="flex items-center justify-center p-5 lg:w-[480px] lg:flex-none lg:p-10" [class]="d.overdue ? 'bg-sun-soft' : 'bg-primary-soft'">
+          <svg viewBox="0 0 360 320" aria-hidden="true" class="w-40 sm:w-60 lg:w-full lg:max-w-[360px]">
+            <ellipse cx="180" cy="296" rx="140" ry="12" [attr.class]="d.overdue ? 'fill-sand' : 'fill-mint-shadow'" />
+            <path d="M64 62a10 10 0 0 1 10-10h128a10 10 0 0 1 10 10v226l-18.5-12-18.5 12-18.5-12-18.5 12-18.5-12-18.5 12-18.5-12-18.5 12z" class="fill-white stroke-border" stroke-width="2" />
+            <rect x="86" y="80" width="62" height="12" rx="6" class="fill-navy" />
+            <path d="M90 116h92M90 136h70M90 156h82" class="stroke-border" stroke-width="8" stroke-linecap="round" />
+            <text x="86" y="214" class="fill-navy font-display" font-weight="700" font-size="34">₹</text>
+            <rect x="158" y="118" width="148" height="160" rx="18" class="fill-white stroke-border" stroke-width="2" />
+            <path d="M158 166v-30a18 18 0 0 1 18-18h112a18 18 0 0 1 18 18v30z" [attr.class]="d.overdue ? 'fill-sun' : 'fill-primary'" />
+            <path d="M194 106v26M270 106v26" class="stroke-navy" stroke-width="8" stroke-linecap="round" />
+            <text x="232" y="154" text-anchor="middle" [attr.class]="'font-display ' + (d.overdue ? 'fill-navy' : 'fill-white')" font-weight="600" font-size="18">{{ calendar().month }}</text>
+            <text x="232" y="244" text-anchor="middle" class="fill-navy font-display" font-weight="700" font-size="62">{{ calendar().day }}</text>
+          </svg>
+        </div>
+
+        <div class="flex min-w-0 flex-1 flex-col justify-center gap-6 p-6 sm:p-12 lg:px-[52px] lg:py-14">
+          <div class="flex flex-col gap-2">
+            <p class="font-medium text-muted">{{ auth.clinic()?.name }}</p>
+            <h1 class="font-display text-[28px] leading-[1.12] font-semibold tracking-[-0.02em] text-navy sm:text-[38px]">Your payment is {{ d.overdue ? 'overdue' : 'pending' }}</h1>
+          </div>
+          <p class="text-base leading-relaxed text-slate-700">{{ message() }}</p>
+
+          <section aria-label="Invoice to pay" class="flex flex-col gap-3.5 rounded-2xl border border-border bg-bg p-4 sm:p-5">
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="font-semibold">To pay</span>
+              <span class="font-display text-[28px] leading-tight font-bold text-navy tabular-nums">{{ inr(d.amount) }}</span>
+            </div>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 border-t border-border pt-3.5">
+              <dt class="text-muted">Invoice</dt><dd class="text-right font-mono text-[13px] font-medium">{{ d.invoice.invoice_number }}</dd>
+              <dt class="text-muted">For</dt><dd class="text-right font-medium">{{ invoiceFor(d.invoice) }}</dd>
+              <dt class="text-muted">Due</dt><dd class="text-right font-medium tabular-nums" [class.text-danger]="d.overdue">{{ d.invoice.due_date ?? '—' }}</dd>
+            </dl>
+          </section>
+
+          <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a [routerLink]="['/billing/invoices', d.invoice.id, 'pay']" [replaceUrl]="true"
+              class="inline-flex h-12 items-center justify-center rounded-full bg-primary px-[22px] text-[15px] font-semibold text-white hover:bg-primary-hover">Pay now</a>
+            <button type="button" (click)="skip()"
+              class="inline-flex h-12 items-center justify-center rounded-full border border-slate-300 bg-surface px-[22px] text-[15px] font-semibold text-navy hover:border-navy">{{ d.overdue ? 'Not now' : 'Remind me tomorrow' }}</button>
+          </div>
+
+          @if (others() > 0) {
+            <p class="text-muted">
+              {{ others() }} more invoice{{ others() === 1 ? ' is' : 's are' }} waiting for payment.
+              <a routerLink="/billing/payments" [replaceUrl]="true" class="font-semibold whitespace-nowrap text-primary underline hover:text-primary-hover">See all payments</a>
+            </p>
+          }
+        </div>
+      </main>
+    } @else {
+      <p role="status" class="text-muted">Loading…</p>
+    }
+  </div>
+</div>

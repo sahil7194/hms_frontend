@@ -10,6 +10,7 @@ import { humanize, inr } from '../../../shared/util/format';
 import { CurrentSubscription, Invoice, Plan, Subscription } from './billing.models';
 import { ClinicProfile } from './clinic-profile';
 import { daysUntil, isoDate, saveBlob } from './billing-util';
+import { dueInvoices } from './payment-status';
 
 interface Usage {
   label: string;
@@ -63,7 +64,7 @@ export class BillingPage {
     const m = this.plans().find((p) => p.code === this.current()?.plan.code)?.validity_months ?? 12;
     return m === 12 ? 'year' : `${m} months`;
   });
-  protected readonly openInvoice = computed(() => this.invoices().find((i) => i.status === 'issued' || i.status === 'partially_paid') ?? null);
+  protected readonly openInvoice = computed(() => dueInvoices(this.invoices())[0] ?? null);
 
   protected readonly inr = inr;
   protected readonly humanize = humanize;

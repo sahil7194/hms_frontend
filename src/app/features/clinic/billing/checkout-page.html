@@ -1,0 +1,106 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/billing" class="text-primary hover:text-primary-hover">Subscription &amp; billing</a> /
+    <a routerLink="/billing/payments" class="text-primary hover:text-primary-hover">Payments</a> / <span class="font-medium text-ink">Checkout</span>
+  </nav>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  } @else if (invoice(); as i) {
+    @if (!open()) {
+      <section role="status" class="card flex flex-col items-center gap-1 px-5 py-14 text-center">
+        @if (i.status === 'paid') {
+          <span class="mb-2 inline-flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-ink"><app-icon name="check" [size]="24" /></span>
+          <h1 class="text-2xl font-semibold tracking-[-0.01em]">Invoice paid</h1>
+          <p class="text-muted">
+            <span class="font-mono text-[13px]">{{ i.invoice_number }}</span> is paid.
+            @if (i.coupon_code) { Coupon {{ i.coupon_code }} took off {{ inr(i.discount_amount) }}. }
+          </p>
+        } @else {
+          <h1 class="text-2xl font-semibold tracking-[-0.01em]">Nothing to pay</h1>
+          <p class="text-muted">This invoice was voided and is not payable.</p>
+        }
+        <div class="mt-5 flex flex-wrap justify-center gap-2">
+          <a [routerLink]="['/billing/invoices', i.id]" class="btn-primary h-10">View invoice</a>
+          <a routerLink="/billing/payments" class="btn-outline h-10">All payments</a>
+        </div>
+      </section>
+    } @else {
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold tracking-[-0.01em]">Checkout</h1>
+        <p class="text-sm text-muted">Check the invoice, add a coupon if you have one, then pay.</p>
+      </div>
+
+      <div class="flex flex-wrap items-start gap-5">
+        <div class="flex min-w-0 flex-[999_1_420px] flex-col gap-5">
+          <section class="card p-5" aria-labelledby="invoice-title">
+            <h2 id="invoice-title" class="text-base font-semibold">Invoice</h2>
+            <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm">
+              <dt class="text-muted">Number</dt>
+              <dd class="text-right"><a [routerLink]="['/billing/invoices', i.id]" class="font-mono text-[13px] font-medium text-primary hover:text-primary-hover">{{ i.invoice_number }}</a></dd>
+              <dt class="text-muted">For</dt><dd class="text-right font-medium">{{ invoiceFor(i) }}</dd>
+              <dt class="text-muted">Billed to</dt><dd class="text-right font-medium">{{ i.billing_name }}</dd>
+              <dt class="text-muted">Due</dt><dd class="text-right font-medium tabular-nums">{{ i.due_date ?? '—' }}</dd>
+            </dl>
+          </section>
+
+          @if (i.coupon_code) {
+            <p class="flex items-center gap-2.5 rounded-2xl bg-mint-pale px-4 py-3 font-semibold text-primary-ink"><app-icon name="coupon" />You saved {{ inr(i.discount_amount) }} with {{ i.coupon_code }}</p>
+          } @else if (toPay() > 0 || preview()) {
+            <section class="card p-5">
+              <label for="coupon-code" class="label">Coupon code <span class="font-normal text-muted">(optional)</span></label>
+              <div class="flex gap-2.5">
+                <input id="coupon-code" type="text" maxlength="30" autocomplete="off" placeholder="Enter a code" aria-describedby="coupon-msg"
+                  class="input h-11 min-w-0 flex-1 font-mono font-bold uppercase placeholder:font-sans placeholder:font-normal placeholder:normal-case"
+                  [class]="couponError() ? 'border-danger' : preview() ? 'border-primary' : ''" [attr.aria-invalid]="!!couponError()"
+                  [disabled]="checking() || saving()" [ngModel]="code()" (ngModelChange)="onType($event)" (keydown.enter)="$event.preventDefault(); check()" />
+                <button type="button" class="btn-outline h-11 px-5" [disabled]="checking() || saving() || !code()" (click)="preview() ? onType('') : check()">
+                  {{ checking() ? 'Checking…' : preview() ? 'Remove' : 'Apply' }}
+                </button>
+              </div>
+              <p id="coupon-msg" aria-live="polite" class="mt-1.5 min-h-5 text-[13px] font-medium" [class]="couponError() ? 'text-danger' : 'text-primary-ink'">
+                {{ couponError() ?? (preview() ? preview()!.detail + '. You save ' + inr(preview()!.discount_amount) + '.' : '') }}
+              </p>
+            </section>
+          }
+        </div>
+
+        <section class="card flex flex-[1_1_320px] flex-col gap-4 p-5" aria-labelledby="summary-title">
+          <h2 id="summary-title" class="text-base font-semibold">Summary</h2>
+          <dl class="grid grid-cols-[1fr_auto] gap-y-2 text-sm tabular-nums" aria-live="polite">
+            <dt class="text-muted">Invoice amount</dt><dd class="text-right">{{ inr(price()) }}</dd>
+            @if (discount(); as d) {
+              <dt class="font-semibold text-primary-ink">Coupon {{ d.code }}</dt><dd class="text-right font-semibold text-primary-ink">− {{ inr(d.amount) }}</dd>
+            }
+            @if (i.amount_paid) { <dt class="text-muted">Already paid</dt><dd class="text-right">− {{ inr(i.amount_paid) }}</dd> }
+            @if (confirming()) { <dt class="text-muted">Being confirmed</dt><dd class="text-right">− {{ inr(confirming()) }}</dd> }
+            <dt class="border-t border-border pt-3 text-base font-bold">To pay</dt>
+            <dd class="border-t border-border pt-3 text-right text-xl font-bold">{{ inr(toPay()) }}</dd>
+            <dt class="col-span-2 text-[13px] text-muted">Invoice total includes {{ inr(gst()) }} GST</dt>
+          </dl>
+
+          @if (preview()) {
+            <button type="button" class="btn-primary h-11" [disabled]="saving()" (click)="useCoupon()">
+              {{ saving() ? 'Saving…' : toPay() === 0 ? 'Complete checkout' : 'Use coupon' }}
+            </button>
+            <p class="text-[13px] text-muted">
+              @if (toPay() > 0) { The invoice will come down to {{ inr(toPay()) }} to pay. }
+              @else if (confirming()) { The invoice will be marked paid once your {{ inr(confirming()) }} payment is confirmed. }
+              @else { Nothing to pay. The invoice will be marked paid. }
+              A coupon can’t be removed after this.
+            </p>
+          } @else if (toPay() > 0) {
+            <p class="rounded-md bg-bg px-3 py-2.5 text-[13px] text-slate-700">To pay <strong class="tabular-nums">{{ inr(toPay()) }}</strong>, contact platform support. Online payment isn’t available in the app yet.</p>
+          } @else {
+            <p role="status" class="rounded-md bg-bg px-3 py-2.5 text-[13px] text-slate-700">Nothing more to pay. The invoice will be marked paid once your {{ inr(confirming()) }} payment is confirmed.</p>
+          }
+        </section>
+      </div>
+    }
+  } @else {
+    <p class="py-16 text-center text-sm text-muted">Loading invoice…</p>
+  }
+</div>

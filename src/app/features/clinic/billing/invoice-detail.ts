@@ -10,6 +10,7 @@ import { ToastService } from '../../../shared/ui/toast';
 import { addressLine, humanize, inr } from '../../../shared/util/format';
 import { Invoice, InvoiceLine } from './billing.models';
 import { isoDate, saveBlob } from './billing-util';
+import { amountToPay } from './payment-status';
 
 /** /billing/invoices/:id — GET /clinic/invoices/{id}. `?print=1` opens the print dialog once loaded. */
 @Component({
@@ -37,6 +38,7 @@ export class InvoiceDetailPage {
     if (!i) return [];
     return i.line_items?.length ? i.line_items : [{ description: 'Subscription', detail: null, amount: i.subtotal }];
   });
+  protected readonly toPay = computed(() => (this.invoice() ? amountToPay(this.invoice()!) : 0));
   protected readonly gstRate = computed(() => {
     const i = this.invoice();
     return i && i.subtotal ? Math.round((i.tax_amount / i.subtotal) * 100) : 18;

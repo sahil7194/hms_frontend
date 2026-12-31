@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { authGuard, guestGuard, permissionGuard, scopeGuard } from './core/auth/guards';
+import { paymentReminderGuard } from './features/clinic/billing/payment-reminder.guard';
 import { CLINIC_NAV, PLATFORM_NAV } from './layout/nav';
 
 /** A lazy feature module + permission gate. */
@@ -57,10 +58,19 @@ export const routes: Routes = [
     loadComponent: () => import('./features/clinic/queue/queue-display').then((m) => m.QueueDisplayPage),
   },
 
+  // ── Part C · Unpaid invoice reminder (no shell) ──
+  {
+    path: 'payment-reminder',
+    title: 'Payment reminder',
+    canActivate: [authGuard, scopeGuard('clinic'), permissionGuard],
+    data: { permission: 'billing.view' },
+    loadComponent: () => import('./features/clinic/billing/payment-reminder').then((m) => m.PaymentReminderPage),
+  },
+
   // ── Part C · Clinic tenant ──
   {
     path: '',
-    canActivate: [authGuard, scopeGuard('clinic')],
+    canActivate: [authGuard, scopeGuard('clinic'), paymentReminderGuard],
     loadComponent: () => import('./layout/app-shell').then((m) => m.AppShell),
     data: { variant: 'clinic', nav: CLINIC_NAV },
     children: [

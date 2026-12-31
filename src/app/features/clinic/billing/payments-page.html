@@ -1,0 +1,101 @@
+<div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
+  <nav aria-label="Breadcrumb" class="text-[13px] text-muted">
+    <a routerLink="/billing" class="text-primary hover:text-primary-hover">Subscription &amp; billing</a> / <span class="font-medium text-ink">Payments</span>
+  </nav>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-semibold tracking-[-0.01em]">Payments</h1>
+    <p class="text-sm text-muted">Invoices waiting for payment, and every payment you have made.</p>
+  </div>
+
+  @if (error(); as msg) {
+    <div role="alert" class="flex items-center gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+      <app-icon name="alert" /><span class="flex-1">{{ msg }}</span>
+      <button type="button" class="font-semibold underline" (click)="load()">Retry</button>
+    </div>
+  } @else {
+    @if (toPay(); as t) {
+      <section class="card flex flex-wrap items-center justify-between gap-3 p-5" aria-label="Amount to pay">
+        <div>
+          <p class="text-muted">To pay</p>
+          <p class="text-[28px] leading-tight font-bold tabular-nums">{{ inr(t.amount) }}</p>
+        </div>
+        <p class="flex items-center gap-2 font-medium" [class]="t.overdue ? 'text-danger' : 'text-muted'">
+          @if (t.overdue) { <app-icon name="alert" [size]="16" /> }{{ t.text }}
+        </p>
+      </section>
+    }
+
+    <section class="card overflow-hidden" aria-label="Payments by status">
+      <div role="group" aria-label="Filter by status" class="relative flex gap-2 overflow-x-auto px-4 py-4 md:px-5">
+        @for (v of views(); track v.id) {
+          <button type="button" [attr.aria-pressed]="view() === v.id" (click)="view.set(v.id)" class="h-10 shrink-0 rounded-md border px-3.5 text-sm font-semibold"
+            [class]="view() === v.id ? 'border-primary bg-primary-soft text-primary-ink' : 'border-border bg-surface text-slate-700 hover:bg-bg'">
+            {{ v.label }} <span class="font-medium tabular-nums">{{ v.count }}</span>
+          </button>
+        }
+      </div>
+
+      @if (rows().length) {
+        <div class="relative hidden overflow-x-auto md:block">
+          <table class="w-full min-w-[820px] border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-left text-xs text-muted">
+                <th class="px-5 py-3 font-semibold">Invoice</th>
+                <th class="px-4 py-3 font-semibold">Date</th>
+                <th class="px-4 py-3 font-semibold">Method</th>
+                <th class="px-4 py-3 text-right font-semibold">Amount</th>
+                <th class="px-4 py-3 font-semibold">Status</th>
+                <th class="px-5 py-3"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.key) {
+                <tr class="border-t border-slate-100">
+                  <td class="px-5 py-3">
+                    <a [routerLink]="['/billing/invoices', r.invoice.id]" class="font-mono text-[13px] font-medium text-ink hover:text-primary">{{ r.invoice.invoice_number }}</a>
+                    <div class="text-[13px] text-muted">{{ invoiceFor(r.invoice) }}</div>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap text-slate-700 tabular-nums">{{ r.date }}</td>
+                  <td class="px-4 py-3 text-slate-700">{{ r.mode }}</td>
+                  <td class="px-4 py-3 text-right font-semibold tabular-nums">{{ inr(r.amount) }}</td>
+                  <td class="px-4 py-3"><app-status-badge [status]="r.tone" [text]="r.label" /></td>
+                  <td class="px-5 py-3 text-right whitespace-nowrap">
+                    @if (r.payable) {
+                      <a [routerLink]="['/billing/invoices', r.invoice.id, 'pay']" [attr.aria-label]="'Pay ' + r.invoice.invoice_number + ' now'" class="btn-primary">Pay now</a>
+                    } @else {
+                      <a [routerLink]="['/billing/invoices', r.invoice.id]" [attr.aria-label]="'View ' + r.invoice.invoice_number" class="text-[13px] font-semibold text-primary hover:text-primary-hover">View</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <ul class="divide-y divide-slate-100 border-t border-slate-100 md:hidden">
+          @for (r of rows(); track r.key) {
+            <li class="flex flex-col gap-2.5 px-4 py-3.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-lg font-bold tabular-nums">{{ inr(r.amount) }}</span>
+                <app-status-badge [status]="r.tone" [text]="r.label" />
+              </div>
+              <div class="text-[13px] text-muted">
+                <p class="text-sm text-ink">{{ invoiceFor(r.invoice) }}</p>
+                <p class="tabular-nums"><span class="font-mono">{{ r.invoice.invoice_number }}</span> · {{ r.date }}@if (!r.payable) { · {{ r.mode }} }</p>
+              </div>
+              <a [routerLink]="r.payable ? ['/billing/invoices', r.invoice.id, 'pay'] : ['/billing/invoices', r.invoice.id]" class="h-11" [class]="r.payable ? 'btn-primary' : 'btn-outline'"
+                [attr.aria-label]="(r.payable ? 'Pay ' : 'View ') + r.invoice.invoice_number">{{ r.payable ? 'Pay now' : 'View' }}</a>
+            </li>
+          }
+        </ul>
+      } @else if (loading()) {
+        <p class="border-t border-slate-100 px-5 py-12 text-center text-muted">Loading payments…</p>
+      } @else {
+        <div class="flex flex-col items-center gap-1 border-t border-slate-100 px-5 py-14 text-center">
+          <span class="mb-2 inline-flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-ink"><app-icon name="check" [size]="24" /></span>
+          <p class="text-base font-semibold">{{ empty().title }}</p>
+          <p class="text-muted">{{ empty().text }}</p>
+        </div>
+      }
+    </section>
+  }
+</div>

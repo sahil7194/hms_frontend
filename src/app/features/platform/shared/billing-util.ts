@@ -50,7 +50,5 @@ export function discountOn(price: number, c: Discount): number {
 /** The GST inside a GST-inclusive total. */
 export const gstIn = (total: number) => round2(total - round2((total * 100) / (100 + GST_PERCENT)));
 
-export const MODE_LABEL: Record<string, string> = {
-  cash: 'Cash', upi: 'UPI', card: 'Card', net_banking: 'Net banking', cheque: 'Cheque', bank_transfer: 'Bank transfer',
-};
+export { MODE_LABEL } from '../../../shared/util/payment';
 export const GATEWAY_LABEL = (g: string | null) => (!g || g === 'manual' ? 'Manual' : g.charAt(0).toUpperCase() + g.slice(1));

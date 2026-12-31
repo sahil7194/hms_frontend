@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../environment';
-import { ApiResponse, Clinic } from '../models';
+import { ApiResponse, Clinic, InvoiceCouponPreview } from '../models';
 import {
   ClinicProfileInput, CurrentSubscription, Invoice, Plan, Subscription,
 } from '../../features/clinic/billing/billing.models';
@@ -31,6 +31,16 @@ export class BillingService {
 
   invoice(id: number): Observable<Invoice> {
     return this.http.get<ApiResponse<Invoice>>(`${this.base}/clinic/invoices/${id}`).pipe(map((r) => r.data));
+  }
+
+  /** Prices the invoice with a coupon; saves nothing. */
+  previewCoupon(id: number, code: string): Observable<InvoiceCouponPreview> {
+    return this.http.post<ApiResponse<InvoiceCouponPreview>>(`${this.base}/clinic/invoices/${id}/coupon/preview`, { coupon_code: code }).pipe(map((r) => r.data));
+  }
+
+  /** Uses the coupon. The invoice comes back paid when nothing is left to pay. */
+  applyCoupon(id: number, code: string): Observable<Invoice> {
+    return this.http.post<ApiResponse<Invoice>>(`${this.base}/clinic/invoices/${id}/coupon`, { coupon_code: code }).pipe(map((r) => r.data));
   }
 
   /** application/pdf (§B4.3). Callers fall back to the print view if it fails. */

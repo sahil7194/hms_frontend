@@ -116,6 +116,19 @@ export interface CouponPreview {
   total_amount: number;
 }
 
+/** POST /clinic/invoices/{id}/coupon/preview (§B4.4): an unpaid invoice as it would be with the code. */
+export interface InvoiceCouponPreview {
+  code: string;
+  /** "20% off, up to ₹3,000" */
+  detail: string;
+  discount_amount: number;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+  /** Less payments made or still being confirmed. */
+  to_pay: number;
+}
+
 export interface InvoiceLine {
   description: string;
   detail: string | null;

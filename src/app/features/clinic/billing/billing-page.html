@@ -1,7 +1,10 @@
 <div class="flex flex-col gap-5 p-4 md:px-8 md:py-7">
-  <div class="flex flex-col gap-1">
-    <h1 class="text-2xl font-semibold tracking-[-0.01em]">Subscription &amp; billing</h1>
-    <p class="text-sm text-muted">Your plan, usage and invoices. To change plans, contact the platform team.</p>
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-2xl font-semibold tracking-[-0.01em]">Subscription &amp; billing</h1>
+      <p class="text-sm text-muted">Your plan, usage and invoices. To change plans, contact the platform team.</p>
+    </div>
+    <a routerLink="payments" class="btn-outline h-10"><app-icon name="payments" />Payments</a>
   </div>
 
   <div class="flex flex-wrap items-stretch gap-5">
@@ -181,13 +184,13 @@
         ({{ limit(p.max_doctors, 'doctor') }}, {{ limit(p.max_users, 'user') }}).
       </p>
       <p>Online payment isn't available in the app yet. To {{ planAction(p).toLowerCase() }}, contact platform support. They will raise an invoice that you can pay by UPI, card or bank transfer.</p>
-      @if (openInvoice(); as inv) {
+      @if (openInvoice(); as due) {
         <div class="flex items-center gap-3 rounded-md border border-border bg-bg px-3 py-2.5">
           <app-icon name="invoices" class="text-muted" />
           <span class="flex-1">
-            Open invoice <span class="font-mono text-[13px]">{{ inv.invoice_number }}</span> · balance <strong class="tabular-nums">{{ inr(inv.balance) }}</strong>
+            Open invoice <span class="font-mono text-[13px]">{{ due.invoice.invoice_number }}</span> · <strong class="tabular-nums">{{ inr(due.amount) }}</strong> to pay
           </span>
-          <a [routerLink]="['invoices', inv.id]" class="text-[13px] font-semibold text-primary" (click)="planModal.set(null)">View</a>
+          <a [routerLink]="['invoices', due.invoice.id, 'pay']" class="text-[13px] font-semibold text-primary" (click)="planModal.set(null)">Pay now</a>
         </div>
       }
     </div>

@@ -87,7 +87,11 @@
           <p class="text-sm text-muted">No payments recorded.</p>
         }
         @if (i.balance > 0 && i.status !== 'void') {
-          <p class="rounded-md bg-bg px-3 py-2.5 text-[13px] text-slate-700">To pay the balance of <strong class="tabular-nums">{{ inr(i.balance) }}</strong>, contact platform support. Online payment isn't available in the app yet.</p>
+          @if (toPay() > 0) {
+            <a [routerLink]="['/billing/invoices', i.id, 'pay']" class="btn-primary h-11">Pay now</a>
+          } @else {
+            <p class="rounded-md bg-bg px-3 py-2.5 text-[13px] text-slate-700">Nothing more to pay. We are confirming your payment.</p>
+          }
         }
       </aside>
     </div>
