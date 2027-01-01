@@ -14,7 +14,7 @@ import { SCENE_STYLES } from './error-scene-styles';
   imports: [RouterLink, Icon, ErrorLayout],
   styles: SCENE_STYLES,
   template: `
-    <app-error-layout code="ERROR 404" title="Page not found." lead="This link leads nowhere in AarogyaBuddy."
+    <app-error-layout code="ERROR 404" title="Page not found." lead="This link leads nowhere in ArogyaBuddy."
       body="The page may have been moved or deleted, or the address has a typo."
       countdownTitle="Taking you home" [primary]="home()" [secondary]="back()">
       <svg scene viewBox="0 0 540 620" preserveAspectRatio="xMidYMid slice" class="block h-full w-full" role="img"

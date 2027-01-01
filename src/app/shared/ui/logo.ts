@@ -1,24 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
- * AarogyaBuddy logo: the mark (from the brand kit's vector master) plus the wordmark.
- * `tone="dark"` is for navy backgrounds. `[wordmark]="false"` draws the mark alone.
+ * ArogyaBuddy logo, traced from the brand artwork: the mark plus the wordmark, without the tagline
+ * (unreadable at the sizes the app uses). `tone="dark"` is for navy backgrounds.
+ * `[wordmark]="false"` draws the mark alone. `size` is the height in pixels.
  */
 @Component({
   selector: 'app-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'inline-flex items-center gap-2.5' },
+  host: { class: 'inline-flex items-center' },
   template: `
-    <svg viewBox="0 -10 500 440" [attr.width]="size() * 1.12" [attr.height]="size()" aria-hidden="true" class="shrink-0">
-      <path d="M20 390 L190 28 Q204 0 232 0 L278 0 Q304 0 316 29 L474 390 L370 390 L250 116 L132 390 Z" [attr.class]="c().body" />
-      <path d="M251 78 v92 M205 124 h92" [attr.class]="c().cross" stroke-width="30" stroke-linecap="round" />
-      <path d="M12 300 C120 455 345 422 474 260" fill="none" [attr.class]="c().swoosh" stroke-width="34" stroke-linecap="round" />
+    <svg [attr.viewBox]="box()" [attr.height]="size()" role="img" aria-label="ArogyaBuddy" fill-rule="evenodd" class="w-auto shrink-0">
+      <path [attr.class]="ink()" d="M271 172H371Q380 172 383.5 180L527.5 560Q530.5 567.5 522.5 567.5H407Q401 567.5 398.5 561.5L330 389H299L231.5 561.5Q229 567.5 223 567.5H111Q103.5 567.5 106.5 560L258 180Q261.5 172 271 172ZM317 226a18 18 0 0 1 18 18v30h29a18 18 0 0 1 0 36h-29v29a18 18 0 0 1-36 0v-29h-28a18 18 0 0 1 0-36h28v-30a18 18 0 0 1 18-18Z" />
+      <path class="fill-logo-teal" d="M74.5 471C112 405 205 367 317 367S521 405 558.5 471Q560.5 475.5 556.5 477.5L531 491.5Q527 493.5 524.5 489.5C490 437 416 411.5 317 411.5S143 437 107.5 489.5Q105 493.5 101 491.5L76 477.5Q72 475.5 74.5 471Z" />
+      @if (wordmark()) {
+        <g transform="translate(0 50)">
+          <path [attr.class]="ink()" d="M650.5 234.2l-4 2.1l-2.2 3.2l-54.1 139l-1.2 4l0.4 4l1.1 1.3l3 1.3l30 0l3-1.1l3.1-3.5l8.6-24l1-2l1.3-0.9l47-0.2l2 0.4l1.5 1.7l9.1 25l1.2 2l2.2 1.6l3 1l32-0.5l2.4-2.1l0.7-3l-1.8-6l-53-139l-2.9-3l-3.4-1.4zM806.5 274.3l-8 2l-6 2.8l-6 4.7l-5 6.3l-1 0.3l-0.8-9.9l-1.5-3l-2.7-1.8l-24-0.2l-3 1.2l-2.3 2.8l-0.2 104l0.3 2l2.2 2.5l3 1.1l26-0.1l3-1.3l1.6-2.2l0.9-3l-0.1-53l0.5-4l2.1-5.8l4-5.6l6-4.1l5-1.7l4-0.5l11 0.4l2.1-1.7l0.8-2l2-26l-1.9-2.5l-2-1l-3-0.7zM868.5 274.4l-13 2.9l-11 5.1l-8 6.1l-7.3 8l-6 11l-3.1 10l-1.5 12l0.1 9l1.2 9l3.3 11l4.8 9l5.5 6.8l9 7.4l10 5.1l11 3.2l9 1.1l14-0.4l12-3l12-5.8l9-7.6l6.3-7.8l5-10l2.8-10l1.2-8l0.2-10l-1.2-10l-3-10l-5.1-10l-6.2-7.8l-8-6.8l-11-5.6l-11-3.2l-9-1.1zM983.5 274.5l-11 2.7l-12 6.8l-8.3 8.5l-5 8l-5 14l-1.8 12l0.2 11l2.8 14l2.8 7l6.1 10l6.2 6.1l10 6.2l6 2.1l9 1.9l11-0.1l8-1.9l5-1.9l4-2l6-4.5l0.8 0.1l0.1 1l-0.2 6l-2.3 7l-3.4 5.5l-5 4.1l-6 2.7l-8 1.3l-8-0.1l-12-2.2l-17-6l-2 0.5l-2.1 3.2l-5.4 21l1.2 3l2.3 1.6l18 6l16 2.1l19-0.3l10-1.9l7-2.2l9-4l6-4.1l5.6-5.2l4.7-6l4-7l1.9-5l1.8-7l1.5-10l0-99l-1.5-2.9l-3-1.3l-25 0l-3 1l-2.3 2.2l-0.7 2l-0.2 5l-0.8 1.3l-7-5.8l-8-4.3l-10-2.5zM1213.5 274.4l-10 1.8l-11 3.1l-6 2.6l-2.5 2.6l-0.7 4l4.7 17l1.4 3l3.1 1.3l12-4.8l12-2.6l13 0.5l6 2.3l3 2.6l2.1 3.7l0.9 6l-1 0.5l-13-1.5l-17 0.8l-14 3.9l-6 2.8l-5 3.5l-6.2 7l-3.1 6l-1.8 6l-0.6 13l1.1 6l2.8 7l4.1 6l5.7 5.3l7 4.1l11 3.1l12 0.3l9-1.6l9-3.9l8-5.9l1.5 6.6l1.8 2l2.7 1.2l23-0.1l2-0.6l2-1.6l1.4-2.9l-0.1-65l-1.9-14l-3-8l-4-6l-6.4-6.7l-6-3.9l-8-3.6l-7-1.9l-11-1.5zM1065.5 275.3l-3 1.4l-1.4 1.8l0.2 4l40.3 101l-0.7 3l-3.2 5l-5.2 4.4l-7 2.2l-10-0.6l-2.5 1l-1.1 2l-4.7 18l-0.3 4l2.6 3.2l11 2.3l13 0.3l7-1.3l9-3l8-5.1l6.1-6.4l8.1-12l6.3-13l13.7-34l25.5-65l2.4-9l-1.9-3l-3.2-1.2l-27 0l-4.9 2.2l-2.1 3l-18.8 53l-1.2 1.9l-19.6-54.9l-1.4-2.4l-2-1.7l-3-1zM664 283.5l0.5-0.7l1 0.9l14 40.8l-1 0.8l-27 0.2l-1.5-1zM873.5 304.5l6-0.1l3 0.7l7.9 4.4l4.5 6l3 10l0 14l-3 9l-3.3 5l-4.1 3.4l-8 3l-6 0l-4-1.1l-7-4.3l-3.5-4l-2-4l-2.1-8l0.2-14l2.9-9l2.5-3.7l4-3.8l4-2.1zM996.2 304.5l8.3 0.9l7 3.5l5.1 6.6l2.3 9l0 11l-1.4 6l-1.9 4l-2.2 3l-3.9 3.3l-4 2l-6 1.2l-4 0l-5-1.3l-6.5-4.2l-4.7-7l-2.3-9l0-7l0.8-4l3.5-9l6.2-6l5-2.4zM1225.3 340.5l11.2-0.2l5 0.7l0.1 12.5l-3.8 6l-4.3 3l-8 2.5l-6-0.1l-5-1.9l-3.1-2.5l-2.3-5l0-5l2-4l2.4-2.4l6-2.7z" />
+          <path class="fill-logo-teal" d="M1636.5 228.4l-4 2.5l-2 4.6l0 48.1l-1 0l-5-3.6l-6-3.2l-9-2.5l-12-0.5l-12 2.5l-12 6l-8 7.4l-6.5 8.8l-6 14l-2.8 14l0 12l2.1 12l3.5 11l6.3 11l6.4 7.4l8 6l12 4.9l10 1.6l15-0.8l11-4l10-7.5l0.7 6.4l1.1 2l4.2 2.3l24 0.1l3.9-2.4l1.7-3l-0.1-150l-2.5-4.8l-4-2.1zM1767.5 228.5l-3.5 2l-2.2 5l-0.3 48.5l-11-6.5l-10-3.1l-12-0.5l-12 2.3l-12 5.9l-5 3.9l-5.4 5.5l-5.6 8l-5.2 12l-3.1 16l0 10l2 12l3.1 10l5 10l6.3 8l8.9 7.3l11 5.1l12 2.5l14-0.5l12-4l5-3.2l6-5.5l1.4 8.3l1.7 2l2.9 1.4l25-0.1l3-1.6l2.3-3.7l-0.4-151l-1.9-3.8l-4-2.3zM1301.5 233.3l-3.1 2.2l-1.5 4l0 144l1.3 4l2.3 2.1l3 1.1l64 0l18-1.9l12-3.9l7-3.9l8.4-7.5l4-6l2.9-6l1.8-7l0.4-5l-0.1-8l-1-6l-4.2-10l-3.8-5l-4.4-4.3l-13.2-7.7l7.2-5.3l6.1-6.7l3.3-6l1.8-6l0.9-6l-0.8-13l-2-6l-3.1-6l-6.2-7.3l-8-5.8l-7-3.2l-10-2.9l-12-1.5l-61-0.2zM1350.8 265.5l10.7 0.3l4.9 1.7l3.1 2.2l3 3.9l1.3 3.9l0.1 5l-1 4l-4.4 5.3l-6 2.9l-5 0.9l-21-0.3l-0.6-1.8l0.1-27l1.5-1zM1434.5 276.3l-2.4 2.2l-0.8 3l0.2 69l2.6 15l4.2 9l5.2 6.6l6 4.7l6 3.2l9 2.8l4 0.4l13-0.2l8-2l8-4l7-5.8l1.8 7.3l2.2 2.3l3 1l24-0.1l3.8-2.2l1.8-4l0-95l-0.1-8l-2.2-4l-3.3-1.7l-27-0.2l-3 0.9l-2.2 2l-1.1 3l-0.1 63l-2.2 6l-4.6 5l-3.8 2l-7 1.2l-5-0.9l-4-2.2l-3-3.2l-2.3-4.9l-0.8-5l0.2-60l-1.1-3.9l-2-1.9l-3-1.1l-26 0zM1813.5 276.2l-2.7 2.3l-0.5 4l43.3 102l-1 4l-2.6 5l-4.5 4.3l-7 2.6l-6 0.2l-4-0.8l-2 0.3l-1.7 1.4l-1.7 4l-3.7 14l-0.7 4l0.3 3l2.5 2.5l17 3.2l10-0.1l7-1.1l10-4l7-5.2l6.1-7.3l7.9-13.2l15.1-31.8l16.9-39l20.4-48l0-3l-1.4-2.1l-4-1.5l-30 0l-5 2.3l-2 3.3l-22 56.6l-23.7-59.6l-2.3-1.8l-3-1zM1606.8 305.5l6.7-0.5l6 1.9l4 2.2l5.4 6.4l1.8 4l1.4 6l-0.1 14l-3.1 9l-2.4 3.7l-3.4 3.3l-3.6 2.1l-5 1.4l-9-0.4l-5-1.9l-3-2.1l-3.1-3.1l-3.1-5l-2.3-8l0.3-14l2.8-8l2.4-3.6l4-3.9l5-2.6zM1737.2 305.5l8.3-0.4l8 3l3 2.4l3.3 4l3 8l0.3 17l-2.6 8.5l-2.9 4.5l-3.4 3l-3.7 2.2l-6 1.5l-9-0.5l-4-1.8l-4-2.9l-3.2-3.5l-2.3-4l-2.6-9l-0.1-10l1.7-7l2.3-5l3.1-4l3.1-2.6zM1335.9 326.5l1.6-0.8l25 0.1l4 0.4l5 1.8l4.4 3.5l2.6 4.7l0.8 7.3l-1.7 6l-2 3l-2.4 2l-6.7 2.9l-4 0.7l-26-0.1l-0.6-1.5z" />
+        </g>
+      }
     </svg>
-    @if (wordmark()) {
-      <span class="font-display font-bold tracking-[-0.01em]" [style.font-size.px]="size() * 0.66">
-        <span [class]="tone() === 'dark' ? 'text-white' : 'text-navy'">Aarogya</span><span class="text-brand-light">Buddy</span>
-      </span>
-    }
   `,
 })
 export class Logo {
@@ -26,9 +27,6 @@ export class Logo {
   readonly size = input(32);
   readonly wordmark = input(true);
 
-  protected readonly c = computed(() =>
-    this.tone() === 'dark'
-      ? { body: 'fill-white', cross: 'stroke-navy', swoosh: 'stroke-brand-light' }
-      : { body: 'fill-navy', cross: 'stroke-white', swoosh: 'stroke-primary' },
-  );
+  protected readonly box = computed(() => (this.wordmark() ? '73 171 1868 398' : '73 171 488 398'));
+  protected readonly ink = computed(() => (this.tone() === 'dark' ? 'fill-white' : 'fill-logo-navy'));
 }

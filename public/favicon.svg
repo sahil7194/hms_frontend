@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#087F8C"/>
-  <g transform="translate(56 88) scale(0.82)">
-    <path d="M20 390 L190 28 Q204 0 232 0 L278 0 Q304 0 316 29 L474 390 L370 390 L250 116 L132 390 Z" fill="#FFFFFF"/>
-    <path d="M251 78 v92 M205 124 h92" stroke="#087F8C" stroke-width="30" stroke-linecap="round"/>
-    <path d="M12 300 C120 455 345 422 474 260" fill="none" stroke="#087F8C" stroke-width="34" stroke-linecap="round"/>
+  <rect width="512" height="512" rx="96" fill="#FFFFFF"/>
+  <g transform="translate(-45.41 -95.57) scale(0.9508)">
+    <path fill="#012F50" fill-rule="evenodd" d="M271 172H371Q380 172 383.5 180L527.5 560Q530.5 567.5 522.5 567.5H407Q401 567.5 398.5 561.5L330 389H299L231.5 561.5Q229 567.5 223 567.5H111Q103.5 567.5 106.5 560L258 180Q261.5 172 271 172ZM317 226a18 18 0 0 1 18 18v30h29a18 18 0 0 1 0 36h-29v29a18 18 0 0 1-36 0v-29h-28a18 18 0 0 1 0-36h28v-30a18 18 0 0 1 18-18Z"/>
+    <path fill="#02A79A" d="M74.5 471C112 405 205 367 317 367S521 405 558.5 471Q560.5 475.5 556.5 477.5L531 491.5Q527 493.5 524.5 489.5C490 437 416 411.5 317 411.5S143 437 107.5 489.5Q105 493.5 101 491.5L76 477.5Q72 475.5 74.5 471Z"/>
   </g>
 </svg>

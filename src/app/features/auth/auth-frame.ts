@@ -9,7 +9,7 @@ import { Logo } from '../../shared/ui/logo';
   imports: [RouterLink, Logo],
   template: `
     <div class="flex min-h-dvh flex-col items-center bg-bg px-4 py-10 sm:justify-center">
-      <a routerLink="/" aria-label="AarogyaBuddy home" class="mb-6"><app-logo [size]="34" /></a>
+      <a routerLink="/" aria-label="ArogyaBuddy home" class="mb-6"><app-logo [size]="34" /></a>
       <main class="w-full max-w-[420px] rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
         <ng-content />
       </main>

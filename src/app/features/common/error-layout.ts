@@ -36,7 +36,7 @@ const REDIRECT_SECONDS = 2;
         <path d="M-60 30 C260 60 470 250 430 470 C395 660 140 760 -60 700" fill="none" class="stroke-primary-soft" stroke-width="150" stroke-linecap="round" />
       </svg>
       <header class="relative">
-        <a routerLink="/" aria-label="AarogyaBuddy home" class="inline-flex"><app-logo [size]="30" /></a>
+        <a routerLink="/" aria-label="ArogyaBuddy home" class="inline-flex"><app-logo [size]="30" /></a>
       </header>
 
       <div class="relative flex flex-1 items-center justify-center py-8">
